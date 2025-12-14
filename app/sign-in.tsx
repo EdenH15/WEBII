@@ -53,7 +53,9 @@ useEffect(() => {
 
     // TODO: פה בהמשך נחבר לבקאנד/פיירבייס
     if (!canSignIn) return;
-    console.log('Sign in with:', { identifier, password });
+    //console.log('Sign in with:', { identifier, password });
+    router.replace('/dashboard');
+
   };
 
   return (

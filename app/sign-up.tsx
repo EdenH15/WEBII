@@ -40,6 +40,8 @@ export default function SignUpScreen() {
     Alert.alert('Account created (demo)', 'Next step: connect to backend/auth.');
     // אחרי שתחברי auth אמיתי, אפשר להעביר למסך הבית:
     // router.replace('/(tabs)');
+    router.replace('/dashboard');
+
   };
 
   return (
