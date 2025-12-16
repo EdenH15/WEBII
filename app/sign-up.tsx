@@ -1,13 +1,17 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+
+const isValidEmail = (email: string) => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+};
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -31,6 +35,12 @@ export default function SignUpScreen() {
       Alert.alert('Missing info', 'Please fill in all fields.');
       return;
     }
+
+    if (!isValidEmail(email)) {
+      Alert.alert('Invalid email', 'Please enter a valid email address.');
+      return;
+    }
+
 
     if (password !== confirmPassword) {
       Alert.alert('Passwords do not match', 'Please re-check your password.');
