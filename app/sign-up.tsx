@@ -9,6 +9,10 @@ import {
   View,
 } from 'react-native';
 
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../services/firebase';
+
+
 const isValidEmail = (email: string) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 };
@@ -23,7 +27,7 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const onCreateAccount = () => {
+  const onCreateAccount = async () => {
     if (
       !firstName.trim() ||
       !lastName.trim() ||
@@ -47,11 +51,21 @@ export default function SignUpScreen() {
       return;
     }
 
-    Alert.alert('Account created (demo)', 'Next step: connect to backend/auth.');
-    // אחרי שתחברי auth אמיתי, אפשר להעביר למסך הבית:
-    // router.replace('/(tabs)');
-    router.replace('/dashboard');
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
 
+      Alert.alert(
+        'Account created',
+        'Your account has been created successfully.'
+      );
+
+      router.replace('/dashboard');
+    } catch (error: any) {
+      Alert.alert(
+        'Sign up failed',
+        error.message
+      );
+    }
   };
 
   return (

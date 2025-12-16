@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { auth } from '../services/firebase';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -12,7 +14,7 @@ export default function ForgotPasswordScreen() {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }, [email]);
 
-  const onSendLink = () => {
+  const onSendLink = async () => {
     const value = email.trim();
 
     if (!value) {
@@ -25,14 +27,18 @@ export default function ForgotPasswordScreen() {
       return;
     }
 
-    // דמו בלבד — בעתיד תחברו לבקאנד/פיירבייס לשליחת לינק אמיתי
-    Alert.alert(
-      'Reset link sent (demo)',
-      'If an account exists for this email, a reset link was sent.'
-    );
+    try {
+        await sendPasswordResetEmail(auth, value);
 
-    // אופציונלי: אחרי אישור, להחזיר למסך התחברות
-    router.replace('/sign-in');
+        Alert.alert(
+        'Reset link sent',
+        'If an account exists for this email, a reset link was sent.'
+        );
+
+        router.replace('/sign-in');
+    } catch (error: any) {
+        Alert.alert('Error', error.message);
+    }
   };
 
   return (
