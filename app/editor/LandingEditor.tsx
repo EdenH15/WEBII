@@ -1,35 +1,19 @@
 import React, { useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
+
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
 import TitleBlock from './blocks/TitleBlock';
-
-
-
-
-type TitleAlign = 'left' | 'center' | 'right';
-
-type TitleStyle = {
-  bold: boolean;
-  fontSize: number;
-  color: string;
-  align: TitleAlign;
-  border: boolean;
-};
+import type { BlockStyle } from './editorTypes';
+import { defaultBlockStyle } from './editorTypes';
 
 type LandingBlock =
-  | { id: string; type: 'title'; text: string; subtitle: string; style: TitleStyle }
+  | { id: string; type: 'title'; text: string; style: BlockStyle }
   | { id: string; type: 'image' }
   | { id: string; type: 'links' };
 
-
-type AllowedBlock = 'title' | 'question' | 'image' | 'links';
+type AllowedBlock = 'title' | 'image' | 'links';
 
 const TEMPLATE_ALLOWED: Record<string, AllowedBlock[]> = {
-  // Surveys
-  s_basic: ['title', 'question'],
-  s_media: ['title', 'question', 'image', 'links'],
-
-  // Landings
   l_classic: ['title', 'image', 'links'],
   l_gallery: ['title', 'image', 'links'],
 };
@@ -42,36 +26,18 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
 
- const addTitleBlock = () => {
-  setBlocks((prev) => [
-    ...prev,
-    {
-      id: Date.now().toString(),
-      type: 'title',
-      text: '',
-      subtitle: '',
-      style: { bold: true, fontSize: 24, color: '#111111', align: 'center', border: true },
-
-    },
-  ]);
-  setShowAddMenu(false);
-};
-const updateSubtitle = (id: string, subtitle: string) => {
-  setBlocks((prev) =>
-    prev.map((b) => (b.id === id && b.type === 'title' ? { ...b, subtitle } : b))
-  );
-};
-
-const updateTitleStyle = (id: string, patch: Partial<TitleStyle>) => {
-  setBlocks((prev) =>
-    prev.map((b) => {
-      if (b.id !== id || b.type !== 'title') return b;
-      return { ...b, style: { ...b.style, ...patch } };
-    })
-  );
-};
-
-
+  const addTitleBlock = () => {
+    setBlocks((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        type: 'title',
+        text: '',
+        style: { ...defaultBlockStyle(), bold: true, fontSize: 24, align: 'center' },
+      },
+    ]);
+    setShowAddMenu(false);
+  };
 
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
@@ -79,6 +45,15 @@ const updateTitleStyle = (id: string, patch: Partial<TitleStyle>) => {
 
   const updateTitle = (id: string, text: string) => {
     setBlocks((prev) => prev.map((b) => (b.id === id && b.type === 'title' ? { ...b, text } : b)));
+  };
+
+  const updateTitleStyle = (id: string, patch: Partial<BlockStyle>) => {
+    setBlocks((prev) =>
+      prev.map((b) => {
+        if (b.id !== id || b.type !== 'title') return b;
+        return { ...b, style: { ...b.style, ...patch } };
+      })
+    );
   };
 
   const renderAddMenu = (close: () => void) => {
@@ -131,27 +106,26 @@ const updateTitleStyle = (id: string, patch: Partial<TitleStyle>) => {
     const dragFn = !preview ? drag : undefined;
 
     if (item.type === 'title') {
-  return (
-    <BlockCard isActive={isActive} borderless={!item.style.border}>
-      <BlockShell
-        isPreview={preview}
-        isActive={isActive}
-        dragFn={dragFn}
-        onDelete={() => deleteBlock(item.id)}
-        confirmTitle="Delete title?"
-      >
-        <TitleBlock
-  isPreview={preview}
-  title={item.text}
-  style={item.style}
-  onChangeTitle={(t) => updateTitle(item.id, t)}
-  onChangeStyle={(patch) => updateTitleStyle(item.id, patch)}
-/>
-
-      </BlockShell>
-    </BlockCard>
-  );
-}
+      return (
+        <BlockCard isActive={isActive} borderless={!item.style.borderOn}>
+          <BlockShell
+            isPreview={preview}
+            isActive={isActive}
+            dragFn={dragFn}
+            onDelete={() => deleteBlock(item.id)}
+            confirmTitle="Delete title?"
+          >
+            <TitleBlock
+              isPreview={preview}
+              title={item.text}
+              style={item.style}
+              onChangeTitle={(t) => updateTitle(item.id, t)}
+              onChangeStyle={(patch) => updateTitleStyle(item.id, patch)}
+            />
+          </BlockShell>
+        </BlockCard>
+      );
+    }
 
     // placeholders
     return (
