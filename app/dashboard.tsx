@@ -21,15 +21,15 @@ export default function DashboardScreen() {
   const published = useMemo(() => pages.filter((p) => p.status === 'published'), [pages]);
 
   const goCreateNew = () => {
-    router.push('/create-page/type');
+    router.push('create-page/type');
   };
 
   const goDrafts = () => {
-    router.push('/pages/drafts');
+    router.push('/drafts');
   };
 
   const goPublished = () => {
-    router.push('/pages/published');
+    router.push('/published');
   };
 
 return (
