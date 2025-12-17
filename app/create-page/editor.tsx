@@ -3,13 +3,13 @@ import React, { useState } from 'react';
 import {
     Alert,
     Modal,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
+import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 
 type QuestionKind = 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text' | 'rating';
 
@@ -153,6 +153,160 @@ export default function PageEditorScreen() {
     );
   };
 
+  const reorderBlocks = (newBlocks: Block[]) => {
+    setBlocks(newBlocks);
+  };
+
+  // ✅ שינינו רק פה: הוספנו dragFn כדי לשים את האייקון בתוך בלוק השאלה
+  const renderQuestionCard = (
+    block: Extract<Block, { type: 'question' }>,
+    isActive?: boolean,
+    dragFn?: (() => void) | undefined
+  ) => {
+    return (
+      <View style={[styles.qCard, isActive ? { opacity: 0.85 } : null]}>
+        {/* Edit tools: רק ב-Edit */}
+        {!isPreview && (
+          <>
+            <View style={styles.qHeaderRow}>
+              {/* ✅ drag handle נכנס פנימה לתוך הבלוק של השאלה */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <TouchableOpacity
+                  onLongPress={dragFn}
+                  delayLongPress={120}
+                  style={styles.dragHandle}
+                  activeOpacity={0.9}
+                >
+                  <Text style={styles.dragHandleText}>≡</Text>
+                </TouchableOpacity>
+
+                <Text style={styles.qKind}>
+                  {block.kind === 'yes_no'
+                    ? 'Yes / No'
+                    : block.kind === 'single_choice'
+                    ? 'Single choice'
+                    : block.kind === 'multi_choice'
+                    ? 'Multiple choice'
+                    : block.kind === 'free_text'
+                    ? 'Free text'
+                    : 'Rating'}
+                </Text>
+              </View>
+
+              {/* ✅ נשאר רק הפח הזה (אין יותר פח חיצוני) */}
+              <TouchableOpacity
+                onPress={() =>
+                  Alert.alert('Delete question?', 'This cannot be undone.', [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Delete',
+                      style: 'destructive',
+                      onPress: () => deleteBlock(block.id),
+                    },
+                  ])
+                }
+                activeOpacity={0.85}
+                style={styles.qDeleteBtn}
+              >
+                <Text style={styles.qDeleteText}>🗑️</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.qToolsRow}>
+              <TouchableOpacity
+                onPress={() => toggleRequired(block.id)}
+                activeOpacity={0.9}
+                style={[
+                  styles.qRequiredPill,
+                  block.required ? styles.qRequiredPillOn : styles.qRequiredPillOff,
+                ]}
+              >
+                <Text style={styles.qRequiredText}>
+                  {block.required ? 'Required ✓' : 'Optional'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+
+        {/* Question label */}
+        {isPreview ? (
+          <Text style={styles.previewQuestion}>
+            {block.label?.trim() ? block.label : 'Question'}
+            {block.required ? <Text style={{ color: '#7B2EFF' }}> *</Text> : null}
+          </Text>
+        ) : (
+          <TextInput
+            placeholder={block.required ? 'Type your question... *' : 'Type your question...'}
+            placeholderTextColor="#999"
+            value={block.label}
+            onChangeText={(t) =>
+              setBlocks((prev) =>
+                prev.map((b) =>
+                  b.id === block.id && b.type === 'question' ? { ...b, label: t } : b
+                )
+              )
+            }
+            style={styles.qInput}
+          />
+        )}
+
+        {/* Options / preview answers */}
+        {block.kind === 'free_text' ? (
+          <View style={styles.previewFreeTextBox}>
+            <Text style={styles.previewFreeTextHint}>
+              {isPreview ? 'User will type here…' : 'Free text answer'}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ marginTop: 10, gap: 10 }}>
+            {(block.options ?? []).map((opt, idx) => {
+              const showRemove =
+                !isPreview &&
+                (block.kind === 'single_choice' || block.kind === 'multi_choice') &&
+                (block.options?.length ?? 0) > 1;
+
+              return (
+                <View key={`${block.id}_${idx}`} style={styles.optionRow}>
+                  {isPreview ? (
+                    <Text style={styles.previewOptionText}>{opt}</Text>
+                  ) : (
+                    <TextInput
+                      value={opt}
+                      onChangeText={(t) => updateQuestionOption(block.id, idx, t)}
+                      style={styles.optionInput}
+                    />
+                  )}
+
+                  {showRemove && (
+                    <TouchableOpacity
+                      onPress={() => removeQuestionOption(block.id, idx)}
+                      activeOpacity={0.85}
+                      style={styles.optRemoveBtn}
+                    >
+                      <Text style={styles.optRemoveText}>✕</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              );
+            })}
+
+            {!isPreview &&
+              (block.kind === 'single_choice' || block.kind === 'multi_choice') && (
+                <TouchableOpacity
+                  onPress={() => addQuestionOption(block.id)}
+                  style={styles.addOptionBtn}
+                  activeOpacity={0.9}
+                >
+                  <Text style={styles.addOptionText}>+ Add option</Text>
+                </TouchableOpacity>
+              )}
+          </View>
+        )}
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
       {/* HEADER */}
@@ -175,200 +329,96 @@ export default function PageEditorScreen() {
       </View>
 
       {/* CANVAS */}
-      <ScrollView
-        style={styles.canvas}
-        contentContainerStyle={styles.canvasContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {blocks.length === 0 ? (
+      {blocks.length === 0 ? (
+        <View style={[styles.canvas, styles.canvasContent]}>
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>Start building your page</Text>
           </View>
-        ) : (
-          blocks.map((block) => {
-            // ===== TITLE =====
-            if (block.type === 'title') {
-              return isPreview ? (
-                <Text key={block.id} style={styles.previewTitle}>
-                  {block.text?.trim() ? block.text : 'Untitled'}
-                </Text>
-              ) : (
-                <TextInput
-                  key={block.id}
-                  placeholder="Click to edit title"
-                  placeholderTextColor="#999"
-                  value={block.text}
-                  onChangeText={(t) => updateTitle(block.id, t)}
-                  style={styles.titleInput}
-                />
-              );
-            }
+        </View>
+      ) : (
+        <View style={styles.canvas}>
+          <View style={styles.board}>
+            <DraggableFlatList<Block>
+              data={blocks}
+              keyExtractor={(item) => item.id}
+              onDragEnd={({ data }) => reorderBlocks(data)}
+              activationDistance={8}
+              scrollEnabled={true}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.canvasContent}
+              renderItem={({ item, drag, isActive }: RenderItemParams<Block>) => {
+                const dragFn = !isPreview ? drag : undefined;
 
-            // ===== QUESTION =====
-            if (block.type === 'question') {
-              return (
-                <View key={block.id} style={styles.qCard}>
-                  {/* Edit tools: רק ב-Edit */}
-                  {!isPreview && (
-                    <>
-                      <View style={styles.qHeaderRow}>
-                        <Text style={styles.qKind}>
-                          {block.kind === 'yes_no'
-                            ? 'Yes / No'
-                            : block.kind === 'single_choice'
-                            ? 'Single choice'
-                            : block.kind === 'multi_choice'
-                            ? 'Multiple choice'
-                            : block.kind === 'free_text'
-                            ? 'Free text'
-                            : 'Rating'}
-                        </Text>
-
-                        <TouchableOpacity
-                          onPress={() =>
-                            Alert.alert('Delete question?', 'This cannot be undone.', [
-                              { text: 'Cancel', style: 'cancel' },
-                              {
-                                text: 'Delete',
-                                style: 'destructive',
-                                onPress: () => deleteBlock(block.id),
-                              },
-                            ])
-                          }
-                          activeOpacity={0.85}
-                          style={styles.qDeleteBtn}
-                        >
-                          <Text style={styles.qDeleteText}>🗑️</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      <View style={styles.qToolsRow}>
-                        <TouchableOpacity
-                          onPress={() => toggleRequired(block.id)}
-                          activeOpacity={0.9}
-                          style={[
-                            styles.qRequiredPill,
-                            block.required ? styles.qRequiredPillOn : styles.qRequiredPillOff,
-                          ]}
-                        >
-                          <Text style={styles.qRequiredText}>
-                            {block.required ? 'Required ✓' : 'Optional'}
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    </>
-                  )}
-
-                  {/* Question label */}
-                  {isPreview ? (
-                    <Text style={styles.previewQuestion}>
-                      {block.label?.trim() ? block.label : 'Question'}
-                      {block.required ? <Text style={{ color: '#7B2EFF' }}> *</Text> : null}
-                    </Text>
-                  ) : (
-                    <TextInput
-                      placeholder={block.required ? 'Type your question... *' : 'Type your question...'}
-                      placeholderTextColor="#999"
-                      value={block.label}
-                      onChangeText={(t) =>
-                        setBlocks((prev) =>
-                          prev.map((b) => (b.id === block.id ? { ...b, label: t } : b))
-                        )
-                      }
-                      style={styles.qInput}
-                    />
-                  )}
-
-                  {/* OPTIONS */}
-                  {isPreview ? (
-                    // Preview: תצוגה בלבד
-                    !!block.options?.length && (
-                      <View style={{ marginTop: 10, gap: 6 }}>
-                        {block.options.map((opt, idx) => (
-                          <View key={`${block.id}-${idx}`} style={styles.previewOptionRow}>
-                            <View style={styles.qDot} />
-                            <Text style={styles.qOptionText}>{opt}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    )
-                  ) : (
-                    // Edit: עריכה מלאה
-                    <>
-                      {block.kind === 'single_choice' || block.kind === 'multi_choice' ? (
-                        <View style={{ marginTop: 10, gap: 10 }}>
-                          {(block.options ?? []).map((opt, idx) => (
-                            <View key={`${block.id}-${idx}`} style={styles.qOptionEditRow}>
-                              <View style={styles.qDot} />
-
-                              <TextInput
-                                value={opt}
-                                onChangeText={(t) => updateQuestionOption(block.id, idx, t)}
-                                placeholder={`Option ${idx + 1}`}
-                                placeholderTextColor="#999"
-                                style={styles.qOptionInput}
-                              />
-
-                              <TouchableOpacity
-                                onPress={() => removeQuestionOption(block.id, idx)}
-                                activeOpacity={0.8}
-                                style={styles.qOptionRemove}
-                              >
-                                <Text style={styles.qOptionRemoveText}>✕</Text>
-                              </TouchableOpacity>
-                            </View>
-                          ))}
-
+                // TITLE (נשאר כמו שהיה אצלך)
+                if (item.type === 'title') {
+                  return (
+                    <View style={[styles.titleCard, isActive && { opacity: 0.85 }]}>
+                      {!isPreview && (
+                        <View style={styles.rowBetween}>
                           <TouchableOpacity
-                            style={styles.qAddOptionBtn}
-                            onPress={() => addQuestionOption(block.id)}
+                            onLongPress={dragFn}
+                            delayLongPress={120}
+                            style={styles.dragHandle}
                             activeOpacity={0.9}
                           >
-                            <Text style={styles.qAddOptionText}>+ Add option</Text>
+                            <Text style={styles.dragHandleText}>≡</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            onPress={() => deleteBlock(item.id)}
+                            activeOpacity={0.85}
+                            style={styles.qDeleteBtn}
+                          >
+                            <Text style={styles.qDeleteText}>🗑️</Text>
                           </TouchableOpacity>
                         </View>
-                      ) : (
-                        // yes_no / rating נשארים read-only
-                        !!block.options?.length && (
-                          <View style={{ marginTop: 10, gap: 6 }}>
-                            {block.options.map((opt, idx) => (
-                              <View key={`${block.id}-${idx}`} style={styles.qOptionRow}>
-                                <View style={styles.qDot} />
-                                <Text style={styles.qOptionText}>{opt}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )
                       )}
-                    </>
-                  )}
-                </View>
-              );
-            }
 
-            return null;
-          })
-        )}
-      </ScrollView>
+                      {isPreview ? (
+                        <Text style={styles.previewTitle}>
+                          {item.text?.trim() ? item.text : 'Untitled'}
+                        </Text>
+                      ) : (
+                        <TextInput
+                          placeholder="Click to edit title"
+                          placeholderTextColor="#999"
+                          value={item.text}
+                          onChangeText={(t) => updateTitle(item.id, t)}
+                          style={styles.titleInput}
+                        />
+                      )}
+                    </View>
+                  );
+                }
 
-      {/* PREVIEW FLOATING BUTTON (ימין למטה) */}
-      <TouchableOpacity
-        style={styles.previewButton}
-        onPress={() => setIsPreview((prev) => !prev)}
-        activeOpacity={0.9}
-      >
-        <Text style={styles.previewButtonText}>{isPreview ? 'Edit' : 'Preview'}</Text>
-      </TouchableOpacity>
+                // QUESTION ✅ אין שורת כלים חיצונית יותר -> אין פח כפול
+                const q = item as Extract<Block, { type: 'question' }>;
+                return renderQuestionCard(q, isActive, dragFn);
+              }}
+            />
+          </View>
+        </View>
+      )}
 
-      {/* FINISH BUTTON */}
-      <TouchableOpacity
-        style={styles.finishButton}
-        onPress={() => setShowFinishModal(true)}
-        activeOpacity={0.9}
-      >
-        <Text style={styles.finishButtonText}>Finish</Text>
-      </TouchableOpacity>
+      {/* BOTTOM BAR */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={[styles.secondaryBtn, isPreview && styles.secondaryBtnActive]}
+          onPress={() => setIsPreview((p) => !p)}
+          activeOpacity={0.9}
+        >
+          <Text style={styles.secondaryBtnText}>{isPreview ? 'Back to Edit' : 'Preview'}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={() => setShowFinishModal(true)}
+          activeOpacity={0.9}
+        >
+          <Text style={styles.primaryBtnText}>Finish</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* ADD BLOCK MODAL */}
       <Modal transparent animationType="fade" visible={showAddMenu}>
@@ -378,7 +428,7 @@ export default function PageEditorScreen() {
           activeOpacity={1}
         >
           <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Add block</Text>
+            <Text style={styles.modalTitle}>Add a block</Text>
 
             {allowedBlocks.includes('title') && (
               <TouchableOpacity style={styles.modalItem} onPress={addTitleBlock}>
@@ -392,15 +442,24 @@ export default function PageEditorScreen() {
                   <Text style={styles.modalItemText}>Question • Yes / No</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.modalItem} onPress={() => addQuestionBlock('single_choice')}>
+                <TouchableOpacity
+                  style={styles.modalItem}
+                  onPress={() => addQuestionBlock('single_choice')}
+                >
                   <Text style={styles.modalItemText}>Question • Single choice</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.modalItem} onPress={() => addQuestionBlock('multi_choice')}>
+                <TouchableOpacity
+                  style={styles.modalItem}
+                  onPress={() => addQuestionBlock('multi_choice')}
+                >
                   <Text style={styles.modalItemText}>Question • Multiple choice</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.modalItem} onPress={() => addQuestionBlock('free_text')}>
+                <TouchableOpacity
+                  style={styles.modalItem}
+                  onPress={() => addQuestionBlock('free_text')}
+                >
                   <Text style={styles.modalItemText}>Question • Free text</Text>
                 </TouchableOpacity>
 
@@ -411,13 +470,19 @@ export default function PageEditorScreen() {
             )}
 
             {allowedBlocks.includes('image') && (
-              <TouchableOpacity style={styles.modalItem} onPress={() => Alert.alert('Soon', 'Image block will be added next')}>
+              <TouchableOpacity
+                style={styles.modalItem}
+                onPress={() => Alert.alert('Soon', 'Image block will be added next')}
+              >
                 <Text style={styles.modalItemText}>Image (soon)</Text>
               </TouchableOpacity>
             )}
 
             {allowedBlocks.includes('links') && (
-              <TouchableOpacity style={styles.modalItem} onPress={() => Alert.alert('Soon', 'Links block will be added next')}>
+              <TouchableOpacity
+                style={styles.modalItem}
+                onPress={() => Alert.alert('Soon', 'Links block will be added next')}
+              >
                 <Text style={styles.modalItemText}>Links (soon)</Text>
               </TouchableOpacity>
             )}
@@ -481,271 +546,311 @@ const styles = StyleSheet.create({
   ii: { color: '#7B2EFF' },
 
   addTopButton: {
-    position: 'absolute',
-    right: 16,
-    top: 22,
-    backgroundColor: 'rgba(123,46,255,0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.25)',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#7B2EFF',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    marginTop: -10,
   },
-
   addTopButtonText: {
-    color: '#4B1DB3',
+    color: '#7B2EFF',
     fontWeight: '800',
-    fontSize: 13,
   },
 
   canvas: {
     flex: 1,
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    borderRadius: 18,
-    padding: 20,
-    paddingBottom: 90,
-    transform: [{ translateY: 16 }],
+    paddingHorizontal: 16,
   },
-
   canvasContent: {
     paddingBottom: 120,
+    gap: 12,
   },
 
-  emptyState: { paddingVertical: 60, alignItems: 'center' },
-  emptyText: { color: '#999', fontSize: 15 },
+  emptyState: {
+    marginTop: 80,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: '#777',
+    fontSize: 16,
+    fontWeight: '600',
+  },
 
   titleInput: {
-    fontSize: 28,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 18,
     fontWeight: '800',
-    color: '#111',
-    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#eee',
+    marginBottom: 10,
+  },
+  previewTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    textAlign: 'center',
+    marginBottom: 6,
   },
 
-  previewTitle: {
-    fontSize: 28,
+  qCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  qHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  qKind: {
     fontWeight: '900',
-    color: '#111',
-    marginBottom: 18,
+    color: '#333',
+  },
+  qDeleteBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: '#FFF3F3',
+    borderWidth: 1,
+    borderColor: '#ffd6d6',
+  },
+  qDeleteText: {
+    fontSize: 14,
+  },
+
+  qToolsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  qRequiredPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  qRequiredPillOn: {
+    backgroundColor: '#F3ECFF',
+    borderColor: '#7B2EFF',
+  },
+  qRequiredPillOff: {
+    backgroundColor: '#F6F6F6',
+    borderColor: '#ddd',
+  },
+  qRequiredText: {
+    fontWeight: '800',
+    color: '#333',
+    fontSize: 12,
   },
 
   previewQuestion: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#111',
-    marginTop: 6,
-    marginBottom: 8,
-  },
-
-  qCard: {
-    borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-  },
-
-  qHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  qKind: {
-    color: '#7B2EFF',
-    fontWeight: '800',
-    fontSize: 12,
-    marginBottom: 8,
-  },
-
-  qDeleteBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
-  },
-
-  qDeleteText: {
-    fontSize: 12,
-  },
-
-  qToolsRow: {
-    marginTop: 10,
-    marginBottom: 6,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-
-  qRequiredPill: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-
-  qRequiredPillOn: {
-    backgroundColor: 'rgba(123,46,255,0.16)',
-    borderColor: 'rgba(123,46,255,0.28)',
-  },
-
-  qRequiredPillOff: {
-    backgroundColor: 'rgba(0,0,0,0.05)',
-    borderColor: 'rgba(0,0,0,0.08)',
-  },
-
-  qRequiredText: {
-    fontWeight: '800',
-    fontSize: 12,
-    color: '#333',
-  },
-
-  qInput: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#111',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-
-  qOptionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-
-  previewOptionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-
-  qDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: 'rgba(123,46,255,0.45)',
-  },
-
-  qOptionText: { color: '#444', fontWeight: '700' },
-
-  qOptionEditRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  qOptionInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontWeight: '700',
     color: '#222',
   },
 
-  qOptionRemove: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.06)',
+  qInput: {
+    backgroundColor: '#FAFAFA',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
+    borderColor: '#eee',
+    fontSize: 14,
+    fontWeight: '700',
   },
 
-  qOptionRemoveText: {
-    fontSize: 16,
-    fontWeight: '900',
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  optionInput: {
+    flex: 1,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#eee',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  previewOptionText: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#eee',
+    backgroundColor: '#FAFAFA',
+    fontWeight: '700',
     color: '#444',
   },
 
-  qAddOptionBtn: {
-    alignSelf: 'flex-start',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+  optRemoveBtn: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: 'rgba(123,46,255,0.12)',
+    backgroundColor: '#FFF3F3',
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.18)',
+    borderColor: '#ffd6d6',
   },
+  optRemoveText: { fontWeight: '900', color: '#B00020' },
 
-  qAddOptionText: {
-    color: '#4B1DB3',
-    fontWeight: '800',
-  },
-
-  // Buttons
-  previewButton: {
-    position: 'absolute',
-    bottom: 24,
-    right: 16,
-    backgroundColor: '#7B2EFF',
+  addOptionBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#F3ECFF',
+    borderWidth: 1,
+    borderColor: '#7B2EFF',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    marginTop: 2,
+  },
+  addOptionText: {
+    color: '#7B2EFF',
+    fontWeight: '900',
   },
 
-  previewButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '800',
+  previewFreeTextBox: {
+    marginTop: 10,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  previewFreeTextHint: {
+    color: '#666',
+    fontWeight: '700',
   },
 
-  finishButton: {
+  dragHint: {
+    marginTop: 12,
+    textAlign: 'center',
+    color: '#888',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  bottomBar: {
     position: 'absolute',
-    bottom: 24,
     left: 16,
-    backgroundColor: '#111',
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 22,
+    right: 16,
+    bottom: 18,
+    flexDirection: 'row',
+    gap: 12,
   },
 
-  finishButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '800',
+  secondaryBtn: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#7B2EFF',
+    borderRadius: 18,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  secondaryBtnActive: {
+    backgroundColor: '#F3ECFF',
+  },
+  secondaryBtnText: {
+    color: '#7B2EFF',
+    fontWeight: '900',
   },
 
-  // Modals
+  primaryBtn: {
+    flex: 1,
+    backgroundColor: '#7B2EFF',
+    borderRadius: 18,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  primaryBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+  },
+
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
+    padding: 20,
   },
-
   modalBox: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderRadius: 18,
-    padding: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#eee',
   },
-
   modalTitle: {
     fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 12,
+    fontWeight: '900',
+    marginBottom: 10,
     textAlign: 'center',
   },
-
   modalItem: {
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: '#F5F5F5',
-    marginBottom: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#FAFAFA',
+    borderWidth: 1,
+    borderColor: '#eee',
+    marginTop: 10,
+  },
+  modalItemText: {
+    fontWeight: '800',
+    color: '#333',
+    textAlign: 'center',
+  },
+  board: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  rowBetween: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
   },
 
-  modalItemText: {
-    fontSize: 15,
-    fontWeight: '700',
+  dragHandle: {
+    width: 38,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: '#F6F6F6',
+    borderWidth: 1,
+    borderColor: '#E6E6E6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  dragHandleText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#777',
+  },
+
+  titleCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#eee',
   },
 });
