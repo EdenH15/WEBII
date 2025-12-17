@@ -7,13 +7,25 @@ import {
     View,
 } from 'react-native';
 
-import BaseEditor, { BlockShell, styles } from './BaseEditor';
+import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
+import TitleBlock from './blocks/TitleBlock';
+
 
 
 type QuestionKind = 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text' | 'rating';
+type TitleAlign = 'left' | 'center' | 'right';
+
+type TitleStyle = {
+  bold: boolean;
+  fontSize: number;
+  color: string;
+  align: TitleAlign;
+  border: boolean; 
+};
+
 
 type Block =
-  | { id: string; type: 'title'; text: string }
+  | { id: string; type: 'title'; text: string; style: TitleStyle }
   | {
       id: string;
       type: 'question';
@@ -22,6 +34,7 @@ type Block =
       options?: string[];
       required: boolean;
     };
+
 
 type AllowedBlock = 'title' | 'question' | 'image' | 'links';
 
@@ -45,9 +58,29 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
 
   /** הוספת Title */
   const addTitleBlock = () => {
-    setBlocks((prev) => [...prev, { id: Date.now().toString(), type: 'title', text: '' }]);
-    setShowAddMenu(false);
-  };
+  setBlocks((prev) => [
+    ...prev,
+    {
+      id: Date.now().toString(),
+      type: 'title',
+      text: '',
+      style: { bold: true, fontSize: 24, color: '#111111', align: 'center', border: true },
+    },
+  ]);
+  setShowAddMenu(false);
+};
+
+
+const updateTitleStyle = (id: string, patch: Partial<TitleStyle>) => {
+  setBlocks((prev) =>
+    prev.map((b) => {
+      if (b.id !== id || b.type !== 'title') return b;
+      return { ...b, style: { ...b.style, ...patch } };
+    })
+  );
+};
+
+
 
   /** הוספת Question */
   const addQuestionBlock = (kind: QuestionKind) => {
@@ -336,30 +369,26 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
 
     if (item.type === 'title') {
   return (
-    <View style={surveyStyles.titleCard}>
+    <BlockCard isActive={isActive} borderless={!item.style.border}>
       <BlockShell
         isPreview={preview}
         isActive={isActive}
         dragFn={dragFn}
         onDelete={() => deleteBlock(item.id)}
+        confirmTitle="Delete title?"
       >
-        {preview ? (
-          <Text style={surveyStyles.previewTitle}>
-            {item.text?.trim() ? item.text : 'Untitled'}
-          </Text>
-        ) : (
-          <TextInput
-            placeholder="Click to edit title"
-            placeholderTextColor="#999"
-            value={item.text}
-            onChangeText={(t) => updateTitle(item.id, t)}
-            style={surveyStyles.titleInput}
-          />
-        )}
+        <TitleBlock
+          isPreview={preview}
+          title={item.text}
+          style={item.style}
+          onChangeTitle={(t) => updateTitle(item.id, t)}
+          onChangeStyle={(patch) => updateTitleStyle(item.id, patch)}
+        />
       </BlockShell>
-    </View>
+    </BlockCard>
   );
 }
+
 
 
     const q = item as Extract<Block, { type: 'question' }>;

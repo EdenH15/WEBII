@@ -189,17 +189,26 @@ export default function BaseEditor<TItem extends BaseItem>({
 }
 export function BlockCard({
   isActive,
+  borderless = false,
   children,
 }: {
   isActive: boolean;
+  borderless?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <View style={[styles.blockCard, isActive ? { opacity: 0.85 } : null]}>
+    <View
+      style={[
+        styles.blockCard,
+        borderless ? styles.blockCardBorderless : null,
+        isActive ? { opacity: 0.85 } : null,
+      ]}
+    >
       {children}
     </View>
   );
 }
+
 
 export function BlockShell({
   isPreview,
@@ -443,5 +452,9 @@ export const styles = StyleSheet.create({
   borderWidth: 1,
   borderColor: '#eee',
 },
+blockCardBorderless: {
+  borderWidth: 0,
+},
+
 
 });

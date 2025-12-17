@@ -1,13 +1,26 @@
 import React, { useState } from 'react';
-import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
+import TitleBlock from './blocks/TitleBlock';
 
 
+
+
+type TitleAlign = 'left' | 'center' | 'right';
+
+type TitleStyle = {
+  bold: boolean;
+  fontSize: number;
+  color: string;
+  align: TitleAlign;
+  border: boolean;
+};
 
 type LandingBlock =
-  | { id: string; type: 'title'; text: string }
+  | { id: string; type: 'title'; text: string; subtitle: string; style: TitleStyle }
   | { id: string; type: 'image' }
   | { id: string; type: 'links' };
+
 
 type AllowedBlock = 'title' | 'question' | 'image' | 'links';
 
@@ -29,10 +42,36 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
 
-  const addTitleBlock = () => {
-    setBlocks((prev) => [...prev, { id: Date.now().toString(), type: 'title', text: '' }]);
-    setShowAddMenu(false);
-  };
+ const addTitleBlock = () => {
+  setBlocks((prev) => [
+    ...prev,
+    {
+      id: Date.now().toString(),
+      type: 'title',
+      text: '',
+      subtitle: '',
+      style: { bold: true, fontSize: 24, color: '#111111', align: 'center', border: true },
+
+    },
+  ]);
+  setShowAddMenu(false);
+};
+const updateSubtitle = (id: string, subtitle: string) => {
+  setBlocks((prev) =>
+    prev.map((b) => (b.id === id && b.type === 'title' ? { ...b, subtitle } : b))
+  );
+};
+
+const updateTitleStyle = (id: string, patch: Partial<TitleStyle>) => {
+  setBlocks((prev) =>
+    prev.map((b) => {
+      if (b.id !== id || b.type !== 'title') return b;
+      return { ...b, style: { ...b.style, ...patch } };
+    })
+  );
+};
+
+
 
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
@@ -93,35 +132,22 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
 
     if (item.type === 'title') {
   return (
-    <BlockCard isActive={isActive}>
+    <BlockCard isActive={isActive} borderless={!item.style.border}>
       <BlockShell
         isPreview={preview}
         isActive={isActive}
         dragFn={dragFn}
         onDelete={() => deleteBlock(item.id)}
+        confirmTitle="Delete title?"
       >
-        {preview ? (
-          <Text style={{ fontSize: 22, fontWeight: '900', textAlign: 'center', marginBottom: 6 }}>
-            {item.text?.trim() ? item.text : 'Untitled'}
-          </Text>
-        ) : (
-          <TextInput
-            placeholder="Click to edit title"
-            placeholderTextColor="#999"
-            value={item.text}
-            onChangeText={(t) => updateTitle(item.id, t)}
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 16,
-              paddingHorizontal: 14,
-              paddingVertical: 14,
-              fontSize: 18,
-              fontWeight: '800',
-              borderWidth: 1,
-              borderColor: '#eee',
-            }}
-          />
-        )}
+        <TitleBlock
+  isPreview={preview}
+  title={item.text}
+  style={item.style}
+  onChangeTitle={(t) => updateTitle(item.id, t)}
+  onChangeStyle={(patch) => updateTitleStyle(item.id, patch)}
+/>
+
       </BlockShell>
     </BlockCard>
   );
