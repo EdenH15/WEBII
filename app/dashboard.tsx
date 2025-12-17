@@ -34,6 +34,15 @@ export default function DashboardScreen() {
 
 return (
   <View style={styles.container}>
+
+        <TouchableOpacity
+      onPress={() => router.replace('/')}
+      activeOpacity={0.8}
+      style={styles.logoutBtn}
+    >
+      <Text style={styles.logoutText}>Logout</Text>
+    </TouchableOpacity>
+
     <Text style={styles.logoText}>
       <Text style={styles.web}>WEB</Text>
       <Text style={styles.ii}>II</Text>
@@ -133,4 +142,21 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 16, fontWeight: '800', marginBottom: 6 },
   emptyText: { color: '#444' },
+
+    logoutBtn: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(123,46,255,0.25)',
+  },
+  logoutText: {
+    color: '#7B2EFF',
+    fontWeight: '800',
+    fontSize: 13,
+  },
 });
