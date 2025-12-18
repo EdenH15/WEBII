@@ -1,13 +1,99 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { addPage, getPages, type PageItem } from './data/pagesStore';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { addPage, duplicatePage, getPages, publishPage, removePage, renamePage, subscribePages, type PageItem } from './data/pagesStore';
 
 export default function DraftsScreen() {
   const router = useRouter();
 
   const [pages, setPages] = useState<PageItem[]>(getPages());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const openMenu = (id: string) => {
+    setSelectedId(id);
+    setMenuOpen(true);
+  };
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setSelectedId(null);
+  };
+
+  const onContinueEditing = () => {
+    if (!selectedId) return;
+    closeMenu();
+  
+    // MVP: go to create flow (later: open the exact page by id)
+    router.push('/create-page/type');
+  };
+  
+  const onRename = () => {
+    if (!selectedId) return;
+  
+    Alert.prompt(
+      'Rename draft',
+      'Enter a new name',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Save',
+          onPress: (text?: string) => {
+                if (text) renamePage(selectedId, text);
+          closeMenu();
+          },
+        },
+      ],
+      'plain-text'
+    );
+  };
+  
+  const onDuplicate = () => {
+    if (!selectedId) return;
+    duplicatePage(selectedId);
+    closeMenu();
+  };
+  
+  const onDelete = () => {
+    if (!selectedId) return;
+    const id = selectedId; // capture
+  
+    closeMenu(); // close menu first (clean UX)
+  
+    Alert.alert('Delete draft?', 'This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => removePage(id),
+      },
+    ]);
+  };
+  
+  const onPublish = () => {
+    if (!selectedId) return;
+    const id = selectedId;
+  
+    closeMenu();
+  
+    Alert.alert('Publish this page?', 'It will move to Published.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Publish',
+        onPress: () => {
+          publishPage(id);
+          router.replace('/published');
+        },
+      },
+    ]);
+  };
+  
   const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
+
+  useEffect(() => {
+    const unsub = subscribePages(() => setPages(getPages()));
+    return unsub;
+  }, []);
 
   const goBackToDashboard = () => router.replace('/dashboard');
 
@@ -18,14 +104,25 @@ export default function DraftsScreen() {
 
   const renderItem = ({ item }: { item: PageItem }) => (
     <TouchableOpacity activeOpacity={0.9} style={styles.card}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {item.title}
-        </Text>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{item.type.toUpperCase()}</Text>
-        </View>
-      </View>
+     <View style={styles.rowBetween}>
+  <Text style={styles.cardTitle} numberOfLines={1}>
+    {item.title}
+  </Text>
+
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={styles.badge}>
+      <Text style={styles.badgeText}>{item.type.toUpperCase()}</Text>
+    </View>
+
+    <TouchableOpacity
+      onPress={() => openMenu(item.id)}
+      activeOpacity={0.8}
+      style={styles.kebabBtn}
+    >
+      <Text style={styles.kebabText}>⋯</Text>
+    </TouchableOpacity>
+  </View>
+</View>
 
       <Text style={styles.cardSub}>Last edited: {item.updatedAt}</Text>
 
@@ -70,6 +167,37 @@ export default function DraftsScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+<Modal transparent animationType="fade" visible={menuOpen} onRequestClose={closeMenu}>
+  <View style={styles.menuOverlay}>
+    {/* tap outside closes */}
+    <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={closeMenu} />
+
+    {/* menu itself */}
+    <View style={styles.menuBox}>
+      <TouchableOpacity style={styles.menuItem} onPress={onContinueEditing}>
+        <Text style={styles.menuItemText}>Continue Editing</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.menuItem} onPress={onRename}>
+        <Text style={styles.menuItemText}>Rename</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.menuItem} onPress={onDuplicate}>
+        <Text style={styles.menuItemText}>Duplicate</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.menuItem} onPress={onPublish}>
+        <Text style={styles.menuItemText}>Publish</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={onDelete}>
+        <Text style={[styles.menuItemText, { color: '#B00020' }]}>Delete</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</Modal>
+
     </View>
   );
 }
@@ -203,4 +331,50 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   actionHint: { color: '#666', fontWeight: '700' },
+
+  kebabBtn: {
+    width: 34,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(123,46,255,0.20)',
+  },
+  kebabText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#4B1DB3',
+    marginTop: -6,
+  },
+
+  menuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  menuBox: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(123,46,255,0.22)',
+    overflow: 'hidden',
+  },
+  menuItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.06)',
+  },
+  menuItemText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#2D1B69',
+  },
+
 });
