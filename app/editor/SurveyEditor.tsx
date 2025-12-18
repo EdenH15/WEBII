@@ -278,6 +278,8 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
     );
   };
 
+  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
+
   return (
     <BaseEditor<Block>
       blocks={blocks}
@@ -290,6 +292,8 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
       setShowFinishModal={setShowFinishModal}
       renderItem={renderItem}
       renderAddMenu={renderAddMenu}
+      pageType="survey"
+      pageTitle={pageTitle}
       emptyText="Start building your page"
     />
   );

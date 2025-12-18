@@ -151,6 +151,8 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
     );
   };
 
+  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Landing Page';
+
   return (
     <BaseEditor<LandingBlock>
       blocks={blocks}
@@ -164,6 +166,8 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       renderItem={renderItem}
       renderAddMenu={renderAddMenu}
       emptyText="Start building your page"
+      pageType="landing"
+      pageTitle={pageTitle}
     />
   );
 }

@@ -1,23 +1,21 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getPages, subscribePages, type PageItem } from './data/pagesStore';
 
-type PageStatus = 'draft' | 'published';
-type PageItem = {
-  id: string;
-  title: string;
-  type: 'survey' | 'landing';
-  status: PageStatus;
-  updatedAt: string;
-  url?: string;
-};
 
 export default function PublishedScreen() {
   const router = useRouter();
 
-  const [pages] = useState<PageItem[]>([]);
+  const [pages, setPages] = useState<PageItem[]>(getPages());  
+  
   const published = useMemo(() => pages.filter((p) => p.status === 'published'), [pages]);
 
+  useEffect(() => {
+    const unsub = subscribePages(() => setPages(getPages()));
+    return unsub;
+  }, []);
+  
   const goBackToDashboard = () => router.replace('/dashboard');
 
   const renderItem = ({ item }: { item: PageItem }) => (

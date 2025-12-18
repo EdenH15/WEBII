@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
-    Alert,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
+import { addPage } from '../(tabs)/data/pagesStore';
 
 export type EditorFinishAction = 'draft' | 'publish';
 
@@ -38,7 +39,14 @@ type Props<TItem extends BaseItem> = {
 
   emptyText?: string;
 
+  pageType: 'survey' | 'landing';
+
+  pageTitle?: string;
+
+  publishedUrl?: string;
+
   onFinish?: (action: EditorFinishAction) => void;
+
 };
 
 export default function BaseEditor<TItem extends BaseItem>({
@@ -53,6 +61,9 @@ export default function BaseEditor<TItem extends BaseItem>({
   renderItem,
   renderAddMenu,
   emptyText = 'Start building your page',
+  pageType,
+  pageTitle,
+  publishedUrl,
   onFinish,
 }: Props<TItem>) {
   const router = useRouter();
@@ -61,24 +72,44 @@ export default function BaseEditor<TItem extends BaseItem>({
     setBlocks(newBlocks);
   };
 
+  // const handleFinish = (action: EditorFinishAction) => {
+  //   setShowFinishModal(false);
+
+  //   if (onFinish) {
+  //     onFinish(action);
+  //     return;
+  //   }
+
+  //   Alert.alert(
+  //     action === 'draft' ? 'Saved as draft' : 'Published',
+  //     'This is a demo – no backend yet.',
+  //     [
+  //       {
+  //         text: 'OK',
+  //         onPress: () => router.replace('/dashboard'),
+  //       },
+  //     ]
+  //   );
+  // };
+
   const handleFinish = (action: EditorFinishAction) => {
     setShowFinishModal(false);
-
+  
+    // If parent provided a custom finish handler, use it
     if (onFinish) {
       onFinish(action);
       return;
     }
-
-    Alert.alert(
-      action === 'draft' ? 'Saved as draft' : 'Published',
-      'This is a demo – no backend yet.',
-      [
-        {
-          text: 'OK',
-          onPress: () => router.replace('/dashboard'),
-        },
-      ]
-    );
+  
+    // Default behavior: store a page in our local pagesStore
+    addPage({
+      title: pageTitle?.trim() || 'Untitled Page',
+      type: pageType,
+      status: action === 'draft' ? 'draft' : 'published',
+      url: action === 'publish' ? (publishedUrl ?? 'https://example.com/webii/' + Date.now()) : undefined,
+    });
+  
+    router.replace(action === 'draft' ? '/drafts' : '/published');
   };
 
   return (
