@@ -21,7 +21,7 @@ export default function DashboardScreen() {
   const published = useMemo(() => pages.filter((p) => p.status === 'published'), [pages]);
 
   const goCreateNew = () => {
-    router.push('create-page/type');
+    router.push('/create-page/type');
   };
 
   const goDrafts = () => {

@@ -9,6 +9,9 @@ export default function DraftsScreen() {
   const [pages, setPages] = useState<PageItem[]>(getPages());
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishId, setPublishId] = useState<string | null>(null);
+
 
   const openMenu = (id: string) => {
     setSelectedId(id);
@@ -19,6 +22,17 @@ export default function DraftsScreen() {
     setMenuOpen(false);
     setSelectedId(null);
   };
+
+  const openPublishChoice = (id: string) => {
+  setPublishId(id);
+  setPublishOpen(true);
+};
+
+const closePublishChoice = () => {
+  setPublishOpen(false);
+  setPublishId(null);
+};
+
 
   const onContinueEditing = () => {
     if (!selectedId) return;
@@ -73,21 +87,53 @@ export default function DraftsScreen() {
   const onPublish = () => {
     if (!selectedId) return;
     const id = selectedId;
-  
-    closeMenu();
-  
-    Alert.alert('Publish this page?', 'It will move to Published.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Publish',
-        onPress: () => {
-          publishPage(id);
-          router.replace('/published');
-        },
-      },
-    ]);
+
+    closeMenu();          // סוגר את תפריט ⋯
+    openPublishChoice(id); // פותח חלון בחירה Link/QR
   };
-  
+
+  const publishViaLink = () => {
+  if (!publishId) return;
+  const id = publishId;
+
+  // קישור דמה (בינתיים)
+  const link = `https://webii.app/demo/${id}`;
+
+  closePublishChoice();
+
+  // מציגים למשתמש את הקישור (כדי ש"נוצר")
+  Alert.alert('Published via Link', `Your link:\n${link}`, [
+    {
+      text: 'OK',
+      onPress: () => {
+        publishPage(id);          // מעביר ל-Published (הסטור שלכם)
+        router.replace('/dashboard');
+      },
+    },
+  ]);
+};
+
+const publishViaQR = () => {
+  if (!publishId) return;
+  const id = publishId;
+
+  // QR דמה: כרגע מחרוזת (אחר כך נחבר לספריית QR ונציג תמונה)
+  const qrValue = `WEBII-QR-DEMO:${id}`;
+
+  closePublishChoice();
+
+  Alert.alert('Published via QR', `QR value (demo):\n${qrValue}`, [
+    {
+      text: 'OK',
+      onPress: () => {
+        publishPage(id);
+        router.replace('/dashboard');
+      },
+    },
+  ]);
+};
+
+
   const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
 
   useEffect(() => {
@@ -193,6 +239,39 @@ export default function DraftsScreen() {
 
       <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={onDelete}>
         <Text style={[styles.menuItemText, { color: '#B00020' }]}>Delete</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</Modal>
+
+<Modal
+  transparent
+  animationType="fade"
+  visible={publishOpen}
+  onRequestClose={closePublishChoice}
+>
+  <View style={styles.menuOverlay}>
+    {/* tap outside closes */}
+    <TouchableOpacity
+      style={StyleSheet.absoluteFill}
+      activeOpacity={1}
+      onPress={closePublishChoice}
+    />
+
+    {/* box */}
+    <View style={styles.menuBox}>
+      <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.06)' }}>
+        <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
+          How would you like to publish?
+        </Text>
+      </View>
+
+      <TouchableOpacity style={styles.menuItem} onPress={publishViaLink}>
+        <Text style={styles.menuItemText}>Publish via Link</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={publishViaQR}>
+        <Text style={styles.menuItemText}>Publish via QR</Text>
       </TouchableOpacity>
     </View>
   </View>
