@@ -2,7 +2,9 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import PublishFlow from '../../components/PublishFlow';
 import { addPage, duplicatePage, getPages, publishPage, removePage, renamePage, subscribePages, type PageItem } from './data/pagesStore';
+
 
 export default function DraftsScreen() {
   const router = useRouter();
@@ -260,81 +262,19 @@ const confirmPublish = () => {
   </View>
 </Modal>
 
-<Modal
-  transparent
-  animationType="fade"
-  visible={publishOpen}
-  onRequestClose={closePublishChoice}
->
-  <View style={styles.menuOverlay}>
-    {/* tap outside closes */}
-    <TouchableOpacity
-      style={StyleSheet.absoluteFill}
-      activeOpacity={1}
-      onPress={closePublishChoice}
-    />
+<PublishFlow
+  publishVisible={publishOpen}
+  shareVisible={shareOpen}
+  shareValue={shareValue}
 
-    {/* box */}
-    <View style={styles.menuBox}>
-      <View style={{ paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.06)' }}>
-        <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
-          How would you like to publish?
-        </Text>
-      </View>
+  onClosePublish={closePublishChoice}
+  onPublishViaLink={publishViaLink}
+  onPublishViaQR={publishViaQR}
 
-      <TouchableOpacity style={styles.menuItem} onPress={publishViaLink}>
-        <Text style={styles.menuItemText}>Publish via Link</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={publishViaQR}>
-        <Text style={styles.menuItemText}>Publish via QR</Text>
-      </TouchableOpacity>
-    </View>
-  </View>
-</Modal>
-
-<Modal transparent animationType="fade" visible={shareOpen}>
-  <View style={styles.menuOverlay}>
-    <TouchableOpacity
-      style={StyleSheet.absoluteFill}
-      activeOpacity={1}
-      onPress={() => {
-        setShareOpen(false);
-        setShareValue(null);
-        setPublishId(null);
-      }}
-    />
-
-    <View style={styles.menuBox}>
-      <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.06)' }}>
-        <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
-          Your share is ready
-        </Text>
-      </View>
-
-      <View style={{ padding: 16 }}>
-        <Text selectable style={{ textAlign: 'center', fontWeight: '700', marginBottom: 12 }}>
-          {shareValue}
-        </Text>
-
-        <TouchableOpacity style={styles.menuItem} onPress={onCopy}>
-          <Text style={styles.menuItemText}>Copy</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.menuItem} onPress={onShare}>
-          <Text style={styles.menuItemText}>Share</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.menuItem, { borderBottomWidth: 0 }]}
-          onPress={confirmPublish}
-        >
-          <Text style={[styles.menuItemText, { textAlign: 'center' }]}>OK</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </View>
-</Modal>
+  onCopy={onCopy}
+  onShare={onShare}
+  onConfirm={confirmPublish}
+/>
 
     </View>
   );
