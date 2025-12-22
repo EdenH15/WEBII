@@ -106,6 +106,19 @@ const confirmPublish = () => {
   router.replace('/dashboard');
 };
 
+const onCopy = async () => {
+  if (!shareValue) return;
+  await Clipboard.setStringAsync(shareValue);
+  Alert.alert('Copied', 'Copied to clipboard');
+};
+
+const closeShare = () => {
+  setShareOpen(false);
+  setShareValue(null);
+};
+
+
+
   // const handleFinish = (action: EditorFinishAction) => {
   //   setShowFinishModal(false);
 
@@ -258,21 +271,17 @@ const confirmPublish = () => {
       </Modal>
 
       <PublishFlow
-  publishVisible={publishOpen}
-  shareVisible={shareOpen}
-  shareValue={shareValue}
-  onClosePublish={() => setPublishOpen(false)}
-  onPublishViaLink={publishViaLink}
-  onPublishViaQR={publishViaQR}
-  onCopy={async () => {
-  if (!shareValue) return;
-  await Clipboard.setStringAsync(shareValue);
-  Alert.alert('Copied', 'Copied to clipboard');
-}}
-  onShare={() => shareValue && Share.share({ message: shareValue })}
-  onConfirm={confirmPublish}
-/>
-
+        publishVisible={publishOpen}
+        shareVisible={shareOpen}
+        shareValue={shareValue}
+        onClosePublish={() => setPublishOpen(false)}
+        onPublishViaLink={publishViaLink}
+        onPublishViaQR={publishViaQR}
+        onCopy={onCopy}
+        onShare={() => shareValue && Share.share({ message: shareValue })}
+        onConfirm={confirmPublish}
+        onCloseShare={closeShare}
+      />
     </View>
   );
 }

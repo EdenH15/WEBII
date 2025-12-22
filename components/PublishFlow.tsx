@@ -15,7 +15,7 @@ type PublishFlowProps = {
   onClosePublish: () => void;
   onPublishViaLink: () => void;
   onPublishViaQR: () => void;
-
+  onCloseShare: () => void;
   onCopy: () => void;
   onShare: () => void;
   onConfirm: () => void;
@@ -31,6 +31,7 @@ export default function PublishFlow({
   onCopy,
   onShare,
   onConfirm,
+  onCloseShare,
 }: PublishFlowProps) {
 
   return (
@@ -45,6 +46,9 @@ export default function PublishFlow({
             />
 
           <View style={styles.menuBox}>
+            <TouchableOpacity style={styles.closeX} onPress={onClosePublish} hitSlop={10}>
+              <Text style={styles.closeXText}>✕</Text>
+            </TouchableOpacity>
             <View style={styles.header}>
               <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
                 How would you like to publish?
@@ -68,8 +72,16 @@ export default function PublishFlow({
       {/* -------- Share result modal -------- */}
       <Modal transparent animationType="fade" visible={shareVisible}>
         <View style={styles.menuOverlay}>
-
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={onCloseShare}
+          />
           <View style={styles.menuBox}>
+            <TouchableOpacity style={styles.closeX} onPress={onCloseShare} hitSlop={10}>
+              <Text style={styles.closeXText}>✕</Text>
+            </TouchableOpacity>
+
             <View style={styles.resultHeader}>
               <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
                 Your share is ready
@@ -129,7 +141,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.95)',
     borderWidth: 1,
     borderColor: 'rgba(123,46,255,0.22)',
-    overflow: 'hidden',
   },
   header: {
     paddingVertical: 14,
@@ -153,4 +164,26 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#2D1B69',
   },
+  closeX: {
+  position: 'absolute',
+  top: 10,
+  right: 10,
+  width: 34,
+  height: 34,
+  borderRadius: 12,
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: 'rgba(255,255,255,0.9)',
+  borderWidth: 1,
+  borderColor: 'rgba(0,0,0,0.08)',
+  zIndex: 50,
+},
+closeXText: {
+  fontSize: 16,
+  fontWeight: '900',
+  color: '#2D1B69',
+},
+
 });
+
+

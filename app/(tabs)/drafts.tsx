@@ -8,7 +8,6 @@ import { addPage, duplicatePage, getPages, publishPage, removePage, renamePage, 
 
 export default function DraftsScreen() {
   const router = useRouter();
-
   const [pages, setPages] = useState<PageItem[]>(getPages());
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -150,7 +149,11 @@ const confirmPublish = () => {
   router.replace('/dashboard');
 };
 
-
+const closeShare = () => {
+  setShareOpen(false);
+  setShareValue(null);
+  setPublishId(null);
+};
 
   const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
 
@@ -270,10 +273,10 @@ const confirmPublish = () => {
   onClosePublish={closePublishChoice}
   onPublishViaLink={publishViaLink}
   onPublishViaQR={publishViaQR}
-
   onCopy={onCopy}
   onShare={onShare}
   onConfirm={confirmPublish}
+  onCloseShare={closeShare}
 />
 
     </View>
