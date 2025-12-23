@@ -1,21 +1,22 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getPages, subscribePages, type PageItem } from './(tabs)/data/pagesStore';
 
-type PageStatus = 'draft' | 'published';
-type PageItem = {
-  id: string;
-  title: string;
-  type: 'survey' | 'landing';
-  status: PageStatus;
-  updatedAt: string;
-};
+
 
 export default function DashboardScreen() {
   const router = useRouter();
 
-  // משתמש חדש => ריק. בהמשך תביאו מה-DB לפי המשתמש המחובר
-  const [pages] = useState<PageItem[]>([]);
+  const [pages, setPages] = React.useState<PageItem[]>(getPages());
+
+  React.useEffect(() => {
+    const unsubscribe = subscribePages(() => {
+      setPages(getPages());
+    });
+
+    return unsubscribe;
+  }, []);
 
   const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
   const published = useMemo(() => pages.filter((p) => p.status === 'published'), [pages]);
