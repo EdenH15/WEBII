@@ -1,14 +1,21 @@
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import PublishFlow from '../../components/PublishFlow';
 import { addPage, duplicatePage, getPages, publishPage, removePage, renamePage, subscribePages, type PageItem } from './data/pagesStore';
+
 
 export default function DraftsScreen() {
   const router = useRouter();
-
   const [pages, setPages] = useState<PageItem[]>(getPages());
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishId, setPublishId] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareValue, setShareValue] = useState<string | null>(null);
+
 
   const openMenu = (id: string) => {
     setSelectedId(id);
@@ -19,6 +26,16 @@ export default function DraftsScreen() {
     setMenuOpen(false);
     setSelectedId(null);
   };
+
+  const openPublishChoice = (id: string) => {
+  setPublishId(id);
+  setPublishOpen(true);
+};
+
+  const closePublishChoice = () => {
+    setPublishOpen(false);
+  };
+
 
   const onContinueEditing = () => {
     if (!selectedId) return;
@@ -73,21 +90,71 @@ export default function DraftsScreen() {
   const onPublish = () => {
     if (!selectedId) return;
     const id = selectedId;
-  
-    closeMenu();
-  
-    Alert.alert('Publish this page?', 'It will move to Published.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Publish',
-        onPress: () => {
-          publishPage(id);
-          router.replace('/published');
-        },
-      },
-    ]);
+
+    closeMenu();          // סוגר את תפריט ⋯
+    openPublishChoice(id); // פותח חלון בחירה Link/QR
   };
-  
+
+ const publishViaLink = () => {
+  if (!publishId) return;
+  const id = publishId;
+
+  const link = `https://webii.app/demo/${id}`;
+
+  closePublishChoice();
+
+  setShareValue(link);
+  setShareOpen(true);
+};
+
+
+const publishViaQR = () => {
+  if (!publishId) return;
+  const id = publishId;
+
+  const qrValue = `WEBII-QR-DEMO:${id}`;
+
+  closePublishChoice();
+
+  setShareValue(qrValue);
+  setShareOpen(true);
+};
+
+const onCopy = async () => {
+  if (!shareValue) return;
+  await Clipboard.setStringAsync(shareValue);
+  Alert.alert('Copied', 'Copied to clipboard');
+};
+
+const onShare = async () => {
+  if (!shareValue) return;
+
+  try {
+    await Share.share({ message: shareValue });
+  } catch (e) {
+    Alert.alert('Share failed', String(e));
+  }
+};
+
+
+const confirmPublish = () => {
+  if (!publishId) return;
+
+  publishPage(publishId);
+
+  setShareOpen(false);
+  setShareValue(null);
+  setPublishId(null);
+
+  router.replace('/dashboard');
+};
+
+const closeShare = () => {
+  setShareOpen(false);
+  setShareValue(null);
+  setPublishId(null);
+};
+
   const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
 
   useEffect(() => {
@@ -197,6 +264,20 @@ export default function DraftsScreen() {
     </View>
   </View>
 </Modal>
+
+<PublishFlow
+  publishVisible={publishOpen}
+  shareVisible={shareOpen}
+  shareValue={shareValue}
+
+  onClosePublish={closePublishChoice}
+  onPublishViaLink={publishViaLink}
+  onPublishViaQR={publishViaQR}
+  onCopy={onCopy}
+  onShare={onShare}
+  onConfirm={confirmPublish}
+  onCloseShare={closeShare}
+/>
 
     </View>
   );

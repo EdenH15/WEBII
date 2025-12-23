@@ -1,8 +1,10 @@
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   Alert,
   Modal,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -10,6 +12,8 @@ import {
 } from 'react-native';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 import { addPage } from '../(tabs)/data/pagesStore';
+import PublishFlow from '../../components/PublishFlow';
+
 
 export type EditorFinishAction = 'draft' | 'publish';
 
@@ -67,10 +71,53 @@ export default function BaseEditor<TItem extends BaseItem>({
   onFinish,
 }: Props<TItem>) {
   const router = useRouter();
+  const [publishOpen, setPublishOpen] = React.useState(false);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const [shareValue, setShareValue] = React.useState<string | null>(null);
 
   const reorderBlocks = (newBlocks: TItem[]) => {
     setBlocks(newBlocks);
   };
+
+  const publishViaLink = () => {
+  const link = 'https://webii.app/demo/' + Date.now();
+  setPublishOpen(false);
+  setShareValue(link);
+  setShareOpen(true);
+};
+
+const publishViaQR = () => {
+  const qr = 'WEBII-QR-DEMO:' + Date.now();
+  setPublishOpen(false);
+  setShareValue(qr);
+  setShareOpen(true);
+};
+
+const confirmPublish = () => {
+  addPage({
+    title: pageTitle?.trim() || 'Untitled Page',
+    type: pageType,
+    status: 'published',
+    url: shareValue ?? undefined,
+  });
+
+  setShareOpen(false);
+  setShareValue(null);
+  router.replace('/dashboard');
+};
+
+const onCopy = async () => {
+  if (!shareValue) return;
+  await Clipboard.setStringAsync(shareValue);
+  Alert.alert('Copied', 'Copied to clipboard');
+};
+
+const closeShare = () => {
+  setShareOpen(false);
+  setShareValue(null);
+};
+
+
 
   // const handleFinish = (action: EditorFinishAction) => {
   //   setShowFinishModal(false);
@@ -209,12 +256,32 @@ export default function BaseEditor<TItem extends BaseItem>({
               <Text style={styles.modalItemText}>Save as Draft</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalItem} onPress={() => handleFinish('publish')}>
+            <TouchableOpacity
+              style={styles.modalItem}
+              onPress={() => {
+                setShowFinishModal(false);
+                setPublishOpen(true);
+              }}
+            >
               <Text style={styles.modalItemText}>Publish</Text>
             </TouchableOpacity>
+
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <PublishFlow
+        publishVisible={publishOpen}
+        shareVisible={shareOpen}
+        shareValue={shareValue}
+        onClosePublish={() => setPublishOpen(false)}
+        onPublishViaLink={publishViaLink}
+        onPublishViaQR={publishViaQR}
+        onCopy={onCopy}
+        onShare={() => shareValue && Share.share({ message: shareValue })}
+        onConfirm={confirmPublish}
+        onCloseShare={closeShare}
+      />
     </View>
   );
 }
