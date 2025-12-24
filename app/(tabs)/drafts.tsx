@@ -41,8 +41,11 @@ export default function DraftsScreen() {
     if (!selectedId) return;
     closeMenu();
   
-    // MVP: go to create flow (later: open the exact page by id)
-    router.push('/create-page/type');
+    router.push({
+    pathname: '/create-page/editor',
+    params: { pageId: selectedId },
+  });
+
   };
   
   const onRename = () => {
