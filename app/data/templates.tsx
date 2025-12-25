@@ -1,54 +1,88 @@
-export type PageType = 'survey' | 'landing';
+/* ===================== TYPES ===================== */
 
 export type TemplateId =
-  | 's_basic'
-  | 's_media'
-  | 'l_classic'
-  | 'l_gallery';
+  | 'landing-basic'
+  | 'landing-image'
+  | 'survey-basic'
+  | 'survey-rsvp';
+
+export type PageType = 'landing' | 'survey';
+
+export type BlockType =
+  | 'title'
+  | 'content'
+  | 'media'
+  | 'links'
+  | 'question';
 
 export type TemplateItem = {
   id: TemplateId;
-  type: PageType;
   name: string;
   description: string;
-  // בשביל ה-preview המצויר: איזה “סגנון” להציג בכרטיס
-  previewVariant: 'survey_basic' | 'survey_media' | 'landing_classic' | 'landing_gallery';
+  type: PageType;
+  allowedBlocks: BlockType[];
+  previewVariant:
+    | 'landing_classic'
+    | 'landing_gallery'
+    | 'survey_basic'
+    | 'survey_media';
 };
 
-export const TEMPLATES: TemplateItem[] = [
-  // Surveys (2)
-  {
-    id: 's_basic',
-    type: 'survey',
-    name: 'Basic Form',
-    description: 'Text questions, yes/no, single & multiple choice',
-    previewVariant: 'survey_basic',
-  },
-  {
-    id: 's_media',
-    type: 'survey',
-    name: 'Media Form',
-    description: 'Header image + links + questions',
-    previewVariant: 'survey_media',
-  },
+/* ===================== TEMPLATES ===================== */
 
-  // Landings (2)
+export const TEMPLATES: TemplateItem[] = [
   {
-    id: 'l_classic',
+    id: 'landing-basic',
+    name: 'Landing – Basic',
+    description: 'Clean landing page with title, content and links',
     type: 'landing',
-    name: 'Classic Landing',
-    description: 'Hero + content + buttons',
+    allowedBlocks: ['title', 'content', 'media', 'links'],
     previewVariant: 'landing_classic',
   },
   {
-    id: 'l_gallery',
+    id: 'landing-image',
+    name: 'Landing – Image Focus',
+    description: 'Visual landing with strong media presence',
     type: 'landing',
-    name: 'Gallery Landing',
-    description: 'Title + gallery + links',
+    allowedBlocks: ['title', 'media', 'content', 'links'],
     previewVariant: 'landing_gallery',
+  },
+  {
+    id: 'survey-basic',
+    name: 'Survey – Basic',
+    description: 'Simple survey with questions',
+    type: 'survey',
+    allowedBlocks: ['title', 'question'],
+    previewVariant: 'survey_basic',
+  },
+  {
+    id: 'survey-rsvp',
+    name: 'Survey – RSVP',
+    description: 'RSVP survey for events',
+    type: 'survey',
+    allowedBlocks: ['title', 'question'],
+    previewVariant: 'survey_media',
   },
 ];
 
-export function getTemplatesByType(type: PageType): TemplateItem[] {
+/* ===================== HELPERS ===================== */
+
+export const getTemplateById = (id: TemplateId): TemplateItem => {
+  const tpl = TEMPLATES.find((t) => t.id === id);
+  if (!tpl) {
+    throw new Error(`Template not found: ${id}`);
+  }
+  return tpl;
+};
+
+export const getAllowedBlocks = (id: TemplateId): BlockType[] => {
+  return getTemplateById(id).allowedBlocks;
+};
+
+export const getTemplateType = (id: TemplateId): PageType => {
+  return getTemplateById(id).type;
+};
+
+export const getTemplatesByType = (type: PageType): TemplateItem[] => {
   return TEMPLATES.filter((t) => t.type === type);
-}
+};
