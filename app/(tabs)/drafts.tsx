@@ -1,21 +1,31 @@
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
+import { onAuthStateChanged } from 'firebase/auth';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import PublishFlow from '../../components/PublishFlow';
-import { addPage, duplicatePage, getPages, publishPage, removePage, renamePage, subscribePages, type PageItem } from './data/pagesStore';
-
+import { auth } from '../../services/firebase';
+import { deletePage, duplicatePage, loadPagesForUser, renamePage } from '../../services/pagesService';
 
 export default function DraftsScreen() {
   const router = useRouter();
-  const [pages, setPages] = useState<PageItem[]>(getPages());
+  const [pages, setPages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishId, setPublishId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareValue, setShareValue] = useState<string | null>(null);
-
 
   const openMenu = (id: string) => {
     setSelectedId(id);
@@ -28,173 +38,173 @@ export default function DraftsScreen() {
   };
 
   const openPublishChoice = (id: string) => {
-  setPublishId(id);
-  setPublishOpen(true);
-};
+    setPublishId(id);
+    setPublishOpen(true);
+  };
 
   const closePublishChoice = () => {
     setPublishOpen(false);
   };
 
-
   const onContinueEditing = () => {
     if (!selectedId) return;
     closeMenu();
-  
     router.push({
-    pathname: '/create-page/editor',
-    params: { pageId: selectedId },
-  });
+      pathname: '/create-page/editor',
+      params: { pageId: selectedId },
+    });
+  };
 
-  };
-  
-  const onRename = () => {
-    if (!selectedId) return;
-  
-    Alert.prompt(
-      'Rename draft',
-      'Enter a new name',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Save',
-          onPress: (text?: string) => {
-                if (text) renamePage(selectedId, text);
-          closeMenu();
-          },
-        },
-      ],
-      'plain-text'
-    );
-  };
-  
-  const onDuplicate = () => {
-    if (!selectedId) return;
-    duplicatePage(selectedId);
-    closeMenu();
-  };
-  
   const onDelete = () => {
     if (!selectedId) return;
-    const id = selectedId; // capture
-  
-    closeMenu(); // close menu first (clean UX)
-  
+    const id = selectedId;
+    closeMenu();
+
     Alert.alert('Delete draft?', 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => removePage(id),
+        onPress: async () => {
+          await deletePage(id);
+          setPages((prev) => prev.filter((p) => p.id !== id));
+          router.replace('/dashboard');
+        },
       },
     ]);
   };
+
+  const onRename = () => {
+  if (!selectedId) return;
+
+  Alert.prompt(
+    'Rename draft',
+    'Enter a new name',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Save',
+        onPress: async (text?: string) => {
+          if (!text) return;
+
+          await renamePage(selectedId, text);
+
+          // בינתיים רק עדכון לוקאלי (בלי Firebase)
+          setPages((prev) =>
+            prev.map((p) =>
+              p.id === selectedId ? { ...p, title: text } : p
+            )
+          );
+
+          closeMenu();
+        },
+      },
+    ],
+    'plain-text'
+  );
+};
+
+const onDuplicate = async () => {
+  if (!selectedId) return;
+
+  const original = pages.find((p) => p.id === selectedId);
+  if (!original) return;
+
+  closeMenu();
   
+  const newPage = await duplicatePage(original);
+  setPages((prev) => [newPage, ...prev]);
+};
+
+
   const onPublish = () => {
     if (!selectedId) return;
-    const id = selectedId;
-
-    closeMenu();          // סוגר את תפריט ⋯
-    openPublishChoice(id); // פותח חלון בחירה Link/QR
+    closeMenu();
+    openPublishChoice(selectedId);
   };
 
- const publishViaLink = () => {
-  if (!publishId) return;
-  const id = publishId;
+  const publishViaLink = () => {
+    if (!publishId) return;
+    const link = `https://webii.app/demo/${publishId}`;
+    closePublishChoice();
+    setShareValue(link);
+    setShareOpen(true);
+  };
 
-  const link = `https://webii.app/demo/${id}`;
+  const publishViaQR = () => {
+    if (!publishId) return;
+    const qrValue = `WEBII-QR-DEMO:${publishId}`;
+    closePublishChoice();
+    setShareValue(qrValue);
+    setShareOpen(true);
+  };
 
-  closePublishChoice();
+  const onCopy = async () => {
+    if (!shareValue) return;
+    await Clipboard.setStringAsync(shareValue);
+    Alert.alert('Copied', 'Copied to clipboard');
+  };
 
-  setShareValue(link);
-  setShareOpen(true);
-};
+  const onShare = async () => {
+    if (!shareValue) return;
+    try {
+      await Share.share({ message: shareValue });
+    } catch (e) {
+      Alert.alert('Share failed', String(e));
+    }
+  };
 
+  const closeShare = () => {
+    setShareOpen(false);
+    setShareValue(null);
+    setPublishId(null);
+  };
 
-const publishViaQR = () => {
-  if (!publishId) return;
-  const id = publishId;
-
-  const qrValue = `WEBII-QR-DEMO:${id}`;
-
-  closePublishChoice();
-
-  setShareValue(qrValue);
-  setShareOpen(true);
-};
-
-const onCopy = async () => {
-  if (!shareValue) return;
-  await Clipboard.setStringAsync(shareValue);
-  Alert.alert('Copied', 'Copied to clipboard');
-};
-
-const onShare = async () => {
-  if (!shareValue) return;
-
-  try {
-    await Share.share({ message: shareValue });
-  } catch (e) {
-    Alert.alert('Share failed', String(e));
-  }
-};
-
-
-const confirmPublish = () => {
-  if (!publishId) return;
-
-  publishPage(publishId);
-
-  setShareOpen(false);
-  setShareValue(null);
-  setPublishId(null);
-
-  router.replace('/dashboard');
-};
-
-const closeShare = () => {
-  setShareOpen(false);
-  setShareValue(null);
-  setPublishId(null);
-};
-
-  const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
+  const drafts = useMemo(
+    () => pages.filter((p) => p.status === 'draft'),
+    [pages]
+  );
 
   useEffect(() => {
-    const unsub = subscribePages(() => setPages(getPages()));
-    return unsub;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setLoading(true);
+      if (!user) {
+        setPages([]);
+        setLoading(false);
+        return;
+      }
+      try {
+        const userPages = await loadPagesForUser(user.uid);
+        setPages(userPages);
+      } finally {
+        setLoading(false);
+      }
+    });
+    return unsubscribe;
   }, []);
 
-  const goBackToDashboard = () => router.replace('/dashboard');
-
-  const addDummyDraft = () => {
-    addPage({ title: 'New Draft Page', type: 'landing', status: 'draft' });
-    setPages(getPages());
-  };
-
-  const renderItem = ({ item }: { item: PageItem }) => (
+  const renderItem = ({ item }: { item: any }) => (
     <TouchableOpacity activeOpacity={0.9} style={styles.card}>
-     <View style={styles.rowBetween}>
-  <Text style={styles.cardTitle} numberOfLines={1}>
-    {item.title}
-  </Text>
+      <View style={styles.rowBetween}>
+        <Text style={styles.cardTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
 
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-    <View style={styles.badge}>
-      <Text style={styles.badgeText}>{item.type.toUpperCase()}</Text>
-    </View>
+        <TouchableOpacity
+          onPress={() => openMenu(item.id)}
+          activeOpacity={0.8}
+          style={styles.kebabBtn}
+        >
+          <Text style={styles.kebabText}>⋯</Text>
+        </TouchableOpacity>
+      </View>
 
-    <TouchableOpacity
-      onPress={() => openMenu(item.id)}
-      activeOpacity={0.8}
-      style={styles.kebabBtn}
-    >
-      <Text style={styles.kebabText}>⋯</Text>
-    </TouchableOpacity>
-  </View>
-</View>
-
-      <Text style={styles.cardSub}>Last edited: {item.updatedAt}</Text>
+      <Text style={styles.cardSub}>
+        Last edited:{' '}
+        {item.updatedAt?.seconds
+          ? new Date(item.updatedAt.seconds * 1000).toLocaleString()
+          : '—'}
+      </Text>
 
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>DRAFT</Text>
@@ -205,7 +215,11 @@ const closeShare = () => {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={goBackToDashboard} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={() => router.replace('/dashboard')}
+        activeOpacity={0.85}
+      >
         <Text style={styles.backText}>Back</Text>
       </TouchableOpacity>
 
@@ -221,11 +235,9 @@ const closeShare = () => {
       {drafts.length === 0 ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>No drafts yet</Text>
-          <Text style={styles.emptyText}>Start by creating your first landing page or survey.</Text>
-
-          <TouchableOpacity style={styles.primaryButton} onPress={addDummyDraft} activeOpacity={0.9}>
-            <Text style={styles.primaryButtonText}>+ Add demo draft</Text>
-          </TouchableOpacity>
+          <Text style={styles.emptyText}>
+            Start by creating your first landing page or survey.
+          </Text>
         </View>
       ) : (
         <FlatList
@@ -238,53 +250,62 @@ const closeShare = () => {
         />
       )}
 
-<Modal transparent animationType="fade" visible={menuOpen} onRequestClose={closeMenu}>
-  <View style={styles.menuOverlay}>
-    {/* tap outside closes */}
-    <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={closeMenu} />
+      <Modal transparent animationType="fade" visible={menuOpen}>
+        <View style={styles.menuOverlay}>
+          {/* tap outside closes */}
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={closeMenu}
+          />
 
-    {/* menu itself */}
-    <View style={styles.menuBox}>
-      <TouchableOpacity style={styles.menuItem} onPress={onContinueEditing}>
-        <Text style={styles.menuItemText}>Continue Editing</Text>
-      </TouchableOpacity>
+          <View style={styles.menuBox}>
+            <TouchableOpacity style={styles.menuItem} onPress={onContinueEditing}>
+              <Text style={styles.menuItemText}>Continue Editing</Text>
+            </TouchableOpacity>
 
-      <TouchableOpacity style={styles.menuItem} onPress={onRename}>
-        <Text style={styles.menuItemText}>Rename</Text>
-      </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={onRename}>
+              <Text style={styles.menuItemText}>Rename</Text>
+            </TouchableOpacity>
 
-      <TouchableOpacity style={styles.menuItem} onPress={onDuplicate}>
-        <Text style={styles.menuItemText}>Duplicate</Text>
-      </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={onDuplicate}>
+              <Text style={styles.menuItemText}>Duplicate</Text>
+            </TouchableOpacity>
 
-      <TouchableOpacity style={styles.menuItem} onPress={onPublish}>
-        <Text style={styles.menuItemText}>Publish</Text>
-      </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={onPublish}>
+              <Text style={styles.menuItemText}>Publish</Text>
+            </TouchableOpacity>
 
-      <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={onDelete}>
-        <Text style={[styles.menuItemText, { color: '#B00020' }]}>Delete</Text>
-      </TouchableOpacity>
-    </View>
-  </View>
-</Modal>
+            <TouchableOpacity
+              style={[styles.menuItem, { borderBottomWidth: 0 }]}
+              onPress={onDelete}
+            >
+              <Text style={[styles.menuItemText, { color: '#B00020' }]}>
+                Delete
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
-<PublishFlow
-  publishVisible={publishOpen}
-  shareVisible={shareOpen}
-  shareValue={shareValue}
-
-  onClosePublish={closePublishChoice}
-  onPublishViaLink={publishViaLink}
-  onPublishViaQR={publishViaQR}
-  onCopy={onCopy}
-  onShare={onShare}
-  onConfirm={confirmPublish}
-  onCloseShare={closeShare}
-/>
-
+      <PublishFlow
+        publishVisible={publishOpen}
+        shareVisible={shareOpen}
+        shareValue={shareValue}
+        onClosePublish={closePublishChoice}
+        onPublishViaLink={publishViaLink}
+        onPublishViaQR={publishViaQR}
+        onCopy={onCopy}
+        onShare={onShare}
+        onConfirm={() =>
+          Alert.alert('Coming soon', 'Publishing will be enabled after backend sync')
+        }
+        onCloseShare={closeShare}
+      />
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {

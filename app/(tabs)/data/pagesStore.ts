@@ -1,3 +1,6 @@
+import { auth } from '@/services/firebase';
+import { savePage } from '@/services/pagesService';
+
 export type PageStatus = 'draft' | 'published';
 export type PageType = 'survey' | 'landing';
 
@@ -10,30 +13,7 @@ export type PageItem = {
   url?: string;
 };
 
-let pages: PageItem[] = [
-  {
-    id: 'p1',
-    title: 'Winter Campaign Landing',
-    type: 'landing',
-    status: 'draft',
-    updatedAt: '2025-12-17',
-  },
-  {
-    id: 'p2',
-    title: 'Customer Satisfaction Survey',
-    type: 'survey',
-    status: 'draft',
-    updatedAt: '2025-12-16',
-  },
-  {
-    id: 'p3',
-    title: 'New Product Waitlist',
-    type: 'landing',
-    status: 'published',
-    updatedAt: '2025-12-15',
-    url: 'https://example.com/webii/waitlist',
-  },
-];
+let pages: PageItem[] = [];
 
 const nowStamp = () => new Date().toISOString().slice(0, 10);
 const makeId = () => Math.random().toString(36).slice(2, 9);
@@ -51,6 +31,18 @@ export function addPage(input: { title: string; type: PageType; status: PageStat
     updatedAt: nowStamp(),
     url: input.url,
   };
+ const user = auth.currentUser;
+    if (user) {
+      savePage({
+        id: newPage.id,
+        userId: user.uid,
+        title: newPage.title,
+        type: newPage.type,
+        status: newPage.status,
+        blocks: [],
+      }).catch(() => {});
+    }
+
   pages = [newPage, ...pages];
   notify();
   return newPage;
@@ -125,3 +117,8 @@ export function subscribePages(listener: () => void) {
     notify();
     return copy;
   }
+
+  export function resetPagesStore() {
+  pages = [];
+  notify();
+}

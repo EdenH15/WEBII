@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated, Image,
   StyleSheet,
   Text,
@@ -8,6 +9,8 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { signInWithUsername } from '../services/authService';
+
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -44,17 +47,32 @@ useEffect(() => {
     [identifier, password]
   );
 
-  const handlePrimaryPress = () => {
+  const handlePrimaryPress = async () => {
     if (step === 'identifier') {
       if (!canGoNext) return;
       setStep('password');
       return;
     }
 
-    // TODO: פה בהמשך נחבר לבקאנד/פיירבייס
     if (!canSignIn) return;
-    //console.log('Sign in with:', { identifier, password });
-    router.replace('/dashboard');
+
+    try {
+      await signInWithUsername({
+        username: identifier,
+        password,
+      });
+
+      router.replace('/dashboard');
+    } catch (error: any) {
+        Alert.alert(
+          'Sign in failed',
+          'The username or password is incorrect. Please try again.'
+        );
+
+        setPassword('');
+        setIdentifier('');
+        setStep('identifier');
+      }
 
   };
 
