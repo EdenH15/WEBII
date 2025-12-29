@@ -441,9 +441,9 @@ export const styles = StyleSheet.create({
   canvas: {
     flex: 1,
     paddingHorizontal: 16,
+    paddingBottom: 140,
   },
   canvasContent: {
-    paddingBottom: 120,
     gap: 12,
   },
 
