@@ -9,8 +9,13 @@ import LinksBlock, { LinkItem } from './blocks/LinksBlock';
 import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import TitleBlock from './blocks/TitleBlock';
 
+import { useRouter } from 'expo-router';
+import { Alert } from 'react-native';
+import { auth } from '../../services/firebase';
+import { Page, savePage } from '../../services/pagesService';
 import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
+
 
 /* ---------- Types ---------- */
 
@@ -34,14 +39,56 @@ type LandingBlock =
       links: LinkItem[];
     };
 
-export default function LandingEditor({ templateId }: { templateId: string }) {
+export default function LandingEditor({
+  templateId,
+  page,
+}: {
+  templateId: string;
+  page?: Page;
+}) {
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
   const [blocks, setBlocks] = useState<LandingBlock[]>([]);
+  React.useEffect(() => {
+  if (page?.blocks && Array.isArray(page.blocks)) {
+    setBlocks(page.blocks as LandingBlock[]);
+  }
+}, [page]);
+
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
+  const router = useRouter();
+
+const onFinish = async (action: 'draft' | 'publish') => {
+  if (action !== 'draft') return;
+
+  const userId = auth.currentUser?.uid;
+  if (!userId) {
+    Alert.alert('Error', 'User not logged in');
+    return;
+  }
+
+  const id =
+    page?.id ??
+    (globalThis.crypto?.randomUUID?.() ??
+      Math.random().toString(36).slice(2));
+
+  const pageToSave: Page = {
+    id,
+    userId,
+    title: pageTitle,
+    type: 'landing',
+    status: 'draft',
+    templateId: page?.templateId ?? templateId,
+    blocks,
+    createdAt: page?.createdAt,
+  };
+
+  await savePage(pageToSave);
+  router.replace('/dashboard');
+};
 
   /* ---------- Add blocks ---------- */
 
@@ -281,6 +328,8 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       pageType="landing"
       pageTitle={pageTitle}
       emptyText="Start building your page"
+      onFinish={onFinish}
+
     />
   );
 }
