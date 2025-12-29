@@ -10,8 +10,13 @@ import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import QuestionBlock from './blocks/QuestionBlock';
 import TitleBlock from './blocks/TitleBlock';
 
+import { useRouter } from 'expo-router';
+import { Alert } from 'react-native';
+import { auth } from '../../services/firebase';
+import { Page, savePage } from '../../services/pagesService';
 import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
+
 
 /* ---------- Types ---------- */
 
@@ -51,15 +56,62 @@ type Block =
       links: LinkItem[];
     };
 
-export default function SurveyEditor({ templateId }: { templateId: string }) {
+export default function SurveyEditor({
+  templateId,
+  page,
+}: {
+  templateId: string;
+  page?: Page;
+}) {
+ 
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
   const [blocks, setBlocks] = useState<Block[]>([]);
+  React.useEffect(() => {
+  if (page?.blocks && Array.isArray(page.blocks)) {
+    setBlocks(page.blocks as Block[]);
+  }
+}, [page]);
+
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
+  const router = useRouter();
+
+const pageTitle =
+  blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
+
+const onFinish = async (action: 'draft' | 'publish') => {
+  if (action !== 'draft') return;
+
+  const userId = auth.currentUser?.uid;
+  if (!userId) {
+    Alert.alert('Error', 'User not logged in');
+    return;
+  }
+
+  const id =
+    page?.id ??
+    (globalThis.crypto?.randomUUID?.() ??
+      Math.random().toString(36).slice(2));
+
+  const pageToSave: Page = {
+    id,
+    userId,
+    title: pageTitle,
+    type: 'survey',
+    status: 'draft',
+    templateId: page?.templateId ?? templateId,
+    blocks,
+    createdAt: page?.createdAt,
+  };
+
+  await savePage(pageToSave);
+  router.replace('/dashboard');
+};
+
 
 
   /* ---------- Add blocks ---------- */
@@ -486,8 +538,10 @@ if (item.type === 'media') {
       renderItem={renderItem as any}
       renderAddMenu={renderAddMenu}
       pageType="survey"
-      pageTitle="Survey"
       emptyText="Start building your survey"
+      pageTitle={pageTitle}
+onFinish={onFinish}
+
     />
   );
 }

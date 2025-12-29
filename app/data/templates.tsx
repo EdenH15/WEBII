@@ -67,22 +67,38 @@ export const TEMPLATES: TemplateItem[] = [
 
 /* ===================== HELPERS ===================== */
 
-export const getTemplateById = (id: TemplateId): TemplateItem => {
+export const getTemplateById = (id?: TemplateId): TemplateItem => {
+  if (!id) {
+    return TEMPLATES[0]; // fallback בטוח
+  }
+
   const tpl = TEMPLATES.find((t) => t.id === id);
   if (!tpl) {
-    throw new Error(`Template not found: ${id}`);
+    return TEMPLATES[0]; // fallback גם אם יש ID לא מוכר
   }
+
   return tpl;
 };
 
-export const getAllowedBlocks = (id: TemplateId): BlockType[] => {
-  return getTemplateById(id).allowedBlocks;
+
+
+export const getAllowedBlocks = (id?: string): BlockType[] => {
+  return getTemplateById(id as TemplateId | undefined).allowedBlocks;
 };
 
-export const getTemplateType = (id: TemplateId): PageType => {
-  return getTemplateById(id).type;
+
+export const getTemplateType = (id?: string): PageType => {
+  return getTemplateById(id as TemplateId | undefined).type;
 };
+
 
 export const getTemplatesByType = (type: PageType): TemplateItem[] => {
   return TEMPLATES.filter((t) => t.type === type);
 };
+export const TEMPLATE_ID_MAP: Record<string, TemplateId> = {
+  l_classic: 'landing-basic',
+  l_gallery: 'landing-image',
+  s_basic: 'survey-basic',
+  s_rsvp: 'survey-rsvp',
+};
+
