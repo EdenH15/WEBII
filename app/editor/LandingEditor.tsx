@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
-
+import { auth } from '../../services/firebase';
+import { Page, savePage } from '../../services/pagesService';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
 import TitleBlock from './blocks/TitleBlock';
 import type { BlockStyle } from './editorTypes';
@@ -18,10 +20,62 @@ const TEMPLATE_ALLOWED: Record<string, AllowedBlock[]> = {
   l_gallery: ['title', 'image', 'links'],
 };
 
-export default function LandingEditor({ templateId }: { templateId: string }) {
+export default function LandingEditor({
+  templateId,
+  page,
+}: {
+  templateId?: string;
+  page?: Page;
+}) {
+  const router = useRouter();
+
   const allowedBlocks = TEMPLATE_ALLOWED[String(templateId ?? '')] ?? ['title'];
 
-  const [blocks, setBlocks] = useState<LandingBlock[]>([]);
+  const [blocks, setBlocks] = useState<LandingBlock[]>(
+    page?.blocks ?? []
+  );
+
+  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Landing Page';
+
+  const onFinish = async (action: 'draft' | 'publish') => {
+    if (action !== 'draft') return; // publish נשאר ב-BaseEditor
+
+    const userId = auth.currentUser?.uid;
+    if (!userId) {
+      Alert.alert('Error', 'User not logged in');
+      return;
+    }
+
+    const id =
+      page?.id ??
+      (globalThis.crypto?.randomUUID?.() ??
+        Math.random().toString(36).slice(2));
+
+    const pageToSave: Page = {
+      id,
+      userId,
+      title: pageTitle,
+      type: 'landing',
+      status: 'draft',
+      templateId: page?.templateId ?? templateId ?? '',
+      blocks,
+      createdAt: page?.createdAt,
+    };
+
+    await savePage(pageToSave);
+
+    router.replace('/dashboard'); // או '/dashboard' אם זה מה שאת רוצה
+  };
+
+
+
+  React.useEffect(() => {
+    if (page?.blocks && Array.isArray(page.blocks)) {
+      setBlocks(page.blocks);
+    }
+  }, [page]);
+  
+
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
@@ -55,6 +109,8 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       })
     );
   };
+
+  
 
   const renderAddMenu = (close: () => void) => {
     return (
@@ -151,7 +207,6 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
     );
   };
 
-  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Landing Page';
 
   return (
     <BaseEditor<LandingBlock>
@@ -168,6 +223,7 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       emptyText="Start building your page"
       pageType="landing"
       pageTitle={pageTitle}
+      onFinish={onFinish}
     />
   );
 }

@@ -22,6 +22,7 @@ export interface Page {
   type: PageType;
   status: PageStatus;
   blocks: any[];
+  templateId?: string;   
   createdAt?: any;
   updatedAt?: any;
 }

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { getPageById } from '../(tabs)/data/pagesStore';
+import { loadPage } from '../../services/pagesService';
 import LandingEditor from '../editor/LandingEditor';
 import SurveyEditor from '../editor/SurveyEditor';
 
@@ -12,25 +12,56 @@ export default function CreatePageEditorRouter() {
   pageId?: string;
 }>();
 
-if (pageId) {
-  const page = getPageById(String(pageId));
+const [page, setPage] = useState<any | null>(null);
+const [loading, setLoading] = useState(false);
 
-  if (!page) {
+useEffect(() => {
+  if (!pageId) return;
+
+  setLoading(true);
+
+  loadPage(String(pageId))
+    .then((p) => setPage(p))
+    .finally(() => setLoading(false));
+}, [pageId]);
+
+
+if (pageId) {
+  if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Text>Draft not found</Text>
+        <Text>Loading draft…</Text>
       </View>
     );
   }
 
-  // בשלב 1: עדיין אין שחזור תוכן, אז פשוט נשלח אותך למסך התבניות לפי סוג הדף
-  // (כדי שלא תחזרי למסך בחירת סוג)
+    if (!page) {
+      return (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text>Draft not found</Text>
+        </View>
+      );
+    }
+
+  if (page.type === 'survey') {
+  return <SurveyEditor templateId={page.templateId ?? ''} />;
+}
+
+if (page.type === 'landing') {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Continue editing (step 1) ✅</Text>
-      <Text>Next step will restore your last saved content.</Text>
-    </View>
+    <LandingEditor
+      page={page}
+      templateId={String(page.templateId ?? templateId ?? '')}
+    />
   );
+}
+
+return (
+  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <Text>Unknown page type</Text>
+  </View>
+);
+
 }
 
 
