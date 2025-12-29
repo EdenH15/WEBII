@@ -25,6 +25,8 @@ type LandingBlock =
       width: number;
       height: number;
       shape: MediaShape;
+      x: number;
+      y: number;
     }
   | {
       id: string;
@@ -70,20 +72,23 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
   };
 
   const addMediaBlock = () => {
-    setBlocks((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        type: 'media',
-        kind: 'image',
-        uri: null,
-        width: 260,
-        height: 180,
-        shape: 'rect',
-      },
-    ]);
-    setShowAddMenu(false);
-  };
+  setBlocks(prev => [
+    ...prev,
+    {
+      id: Date.now().toString(),
+      type: 'media',
+      kind: 'image',
+      uri: null,
+      width: 260,
+      height: 180,
+      shape: 'rect',
+      x: 0,
+      y: 0,
+    },
+  ]);
+  setShowAddMenu(false);
+};
+
 
   const addLinksBlock = () => {
     setBlocks((prev) => [
@@ -156,7 +161,8 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       }
 
       if (item.type === 'media') {
-        return <MediaBlock isPreview kind={item.kind} uri={item.uri} width={item.width} height={item.height} shape={item.shape} onChangeMedia={() => {}} />;
+        return <MediaBlock isPreview kind={item.kind} uri={item.uri} width={item.width} height={item.height} shape={item.shape} x={item.x}
+  y={item.y} onChangeMedia={() => {}} />;
       }
 
       if (item.type === 'links') {
@@ -214,17 +220,26 @@ export default function LandingEditor({ templateId }: { templateId: string }) {
       return (
         <BlockCard isActive={isActive}>
           <BlockShell isPreview={false} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
-            <MediaBlock
-              isPreview={false}
-              kind={item.kind}
-              uri={item.uri}
-              width={item.width}
-              height={item.height}
-              shape={item.shape}
-              onChangeMedia={(patch) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'media' ? { ...b, ...patch } : b)))
-              }
-            />
+          <MediaBlock
+  isPreview={false}
+  kind={item.kind}
+  uri={item.uri}
+  width={item.width}
+  height={item.height}
+  shape={item.shape}
+  x={item.x}
+  y={item.y}
+  onChangeMedia={(patch) =>
+    setBlocks(prev =>
+      prev.map(b =>
+        b.id === item.id && b.type === 'media'
+          ? { ...b, ...patch }
+          : b
+      )
+    )
+  }
+/>
+
           </BlockShell>
         </BlockCard>
       );

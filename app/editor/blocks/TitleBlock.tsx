@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
 import type { BlockStyle } from '../editorTypes';
 import BlockStyleEditor from './BlockStyleEditor';
 
+
 type Props = {
   isPreview: boolean;
   title: string;

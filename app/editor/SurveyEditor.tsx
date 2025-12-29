@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { Alert, Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 
 import { getAllowedBlocks, TemplateId } from '../data/templates';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
 
 import ContentBlock from './blocks/ContentBlock';
-import MediaBlock from './blocks/MediaBlock';
+import LinksBlock, { LinkItem } from './blocks/LinksBlock';
+import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import QuestionBlock from './blocks/QuestionBlock';
 import TitleBlock from './blocks/TitleBlock';
 
 import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
 
-type QuestionKind = 'yes_no' | 'single_choice' | 'multi_choice' | 'free_text' | 'rating';
-type MediaKind = 'image' | 'video';
+/* ---------- Types ---------- */
+
+type QuestionKind =
+  | 'yes_no'
+  | 'single_choice'
+  | 'multi_choice'
+  | 'free_text'
+  | 'rating';
 
 type Block =
   | { id: string; type: 'title'; text: string; style: BlockStyle }
@@ -27,7 +34,22 @@ type Block =
       required: boolean;
       style: BlockStyle;
     }
-  | { id: string; type: 'media'; kind: MediaKind; uri: string | null; style: BlockStyle };
+  | {
+      id: string;
+      type: 'media';
+      kind: MediaKind;
+      uri: string | null;
+      width: number;
+      height: number;
+      shape: MediaShape;
+      x: number;
+      y: number;
+    }
+  | {
+      id: string;
+      type: 'links';
+      links: LinkItem[];
+    };
 
 export default function SurveyEditor({ templateId }: { templateId: string }) {
   const id = String(templateId) as TemplateId;
@@ -37,8 +59,10 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
-
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
+
+
+  /* ---------- Add blocks ---------- */
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -66,8 +90,39 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
     setShowAddMenu(false);
   };
 
+  const addMediaBlock = () => {
+  setBlocks(prev => [
+    ...prev,
+    {
+      id: Date.now().toString(),
+      type: 'media',
+      kind: 'image',
+      uri: null,
+      width: 260,
+      height: 180,
+      shape: 'rect',
+      x: 0,
+      y: 0,
+    },
+  ]);
+  setShowAddMenu(false);
+};
+
+
+  const addLinksBlock = () => {
+    setBlocks((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        type: 'links',
+        links: [],
+      },
+    ]);
+    setShowAddMenu(false);
+  };
+
   const addQuestionBlock = (kind: QuestionKind) => {
-    const base =
+    const baseOptions =
       kind === 'yes_no'
         ? ['Yes', 'No']
         : kind === 'rating'
@@ -83,24 +138,9 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
         type: 'question',
         kind,
         label: '',
-        options: base,
+        options: baseOptions,
         required: false,
-        style: { ...defaultBlockStyle(), bold: true, fontSize: 16, align: 'right' },
-      },
-    ]);
-
-    setShowAddMenu(false);
-  };
-
-  const addMediaBlock = () => {
-    setBlocks((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        type: 'media',
-        kind: 'image',
-        uri: null,
-        style: { ...defaultBlockStyle(), borderOn: false },
+        style: { ...defaultBlockStyle(), bold: true, fontSize: 16 },
       },
     ]);
     setShowAddMenu(false);
@@ -108,63 +148,11 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
 
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
-    setOpenStyleForId((cur) => (cur === id ? null : cur));
   };
 
-  const updateText = (id: string, patch: Partial<Pick<Block, 'text'>>) => {
-    setBlocks((prev) => prev.map((b) => (b.id === id && 'text' in b ? { ...b, ...patch } : b)));
-  };
+  /* ---------- Add menu ---------- */
 
-  const patchStyle = (id: string, patch: Partial<BlockStyle>) => {
-    setBlocks((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
-        if (!('style' in b)) return b;
-        return { ...b, style: { ...b.style, ...patch } };
-      })
-    );
-  };
-
-  const toggleRequired = (id: string) => {
-    setBlocks((prev) =>
-      prev.map((b) => (b.id === id && b.type === 'question' ? { ...b, required: !b.required } : b))
-    );
-  };
-
-  const updateQuestionOption = (blockId: string, idx: number, text: string) => {
-    setBlocks((prev) =>
-      prev.map((b) => {
-        if (b.id !== blockId || b.type !== 'question') return b;
-        const options = [...(b.options ?? [])];
-        options[idx] = text;
-        return { ...b, options };
-      })
-    );
-  };
-
-  const addQuestionOption = (blockId: string) => {
-    setBlocks((prev) =>
-      prev.map((b) => {
-        if (b.id !== blockId || b.type !== 'question') return b;
-        const options = [...(b.options ?? [])];
-        options.push(`Option ${options.length + 1}`);
-        return { ...b, options };
-      })
-    );
-  };
-
-  const removeQuestionOption = (blockId: string, idx: number) => {
-    setBlocks((prev) =>
-      prev.map((b) => {
-        if (b.id !== blockId || b.type !== 'question') return b;
-        const options = [...(b.options ?? [])];
-        options.splice(idx, 1);
-        return { ...b, options };
-      })
-    );
-  };
-
-  const renderAddMenu = (close: () => void) => (
+  const renderAddMenu = () => (
     <>
       {allowedBlocks.includes('title') && (
         <TouchableOpacity style={styles.modalItem} onPress={addTitleBlock}>
@@ -180,7 +168,13 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
 
       {allowedBlocks.includes('media') && (
         <TouchableOpacity style={styles.modalItem} onPress={addMediaBlock}>
-          <Text style={styles.modalItemText}>Media (Image/Video)</Text>
+          <Text style={styles.modalItemText}>Media</Text>
+        </TouchableOpacity>
+      )}
+
+      {allowedBlocks.includes('links') && (
+        <TouchableOpacity style={styles.modalItem} onPress={addLinksBlock}>
+          <Text style={styles.modalItemText}>Links</Text>
         </TouchableOpacity>
       )}
 
@@ -207,78 +201,175 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
           </TouchableOpacity>
         </>
       )}
-
-      {allowedBlocks.includes('links') && (
-        <TouchableOpacity
-          style={styles.modalItem}
-          onPress={() => {
-            close();
-            Alert.alert('Soon', 'Links block will be added next');
-          }}
-        >
-          <Text style={styles.modalItemText}>Links (soon)</Text>
-        </TouchableOpacity>
-      )}
     </>
   );
 
-  const renderItem = ({
-    item,
-    drag,
-    isActive,
-    isPreview: preview,
-  }: {
-    item: Block;
-    drag: () => void;
-    isActive: boolean;
-    isPreview: boolean;
-  }) => {
-    const dragFn = !preview ? drag : undefined;
+  /* ---------- Render item ---------- */
+
+  const renderItem = ({ item, drag, isActive, isPreview }: any) => {
+    const dragFn = !isPreview ? drag : undefined;
 
     if (item.type === 'title') {
-      return (
-        <BlockCard isActive={isActive}>
-          <BlockShell isPreview={preview} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
-            <TitleBlock
-              isPreview={preview}
-              title={item.text}
-              style={item.style}
-              onChangeTitle={(t) => updateText(item.id, { text: t })}
-              onChangeStyle={(patch) => patchStyle(item.id, patch)}
-            />
-          </BlockShell>
-        </BlockCard>
-      );
-    }
+  // ===== PREVIEW =====
+  if (isPreview) {
+    return (
+      <TitleBlock
+        isPreview={true}
+        title={item.text}
+        style={item.style}
+        onChangeTitle={() => {}}
+        onChangeStyle={() => {}}
+      />
+    );
+  }
 
-    if (item.type === 'content') {
-      return (
-        <BlockCard isActive={isActive}>
-          <BlockShell isPreview={preview} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
-            <ContentBlock
-              isPreview={preview}
-              content={item.text}
-              style={item.style}
-              onChangeContent={(t) => updateText(item.id, { text: t })}
-              onChangeStyle={(patch) => patchStyle(item.id, patch)}
-            />
-          </BlockShell>
-        </BlockCard>
-      );
-    }
+  // ===== EDIT =====
+  return (
+    <BlockCard isActive={isActive}>
+      <BlockShell
+        isPreview={false}
+        isActive={isActive}
+        dragFn={dragFn}
+        onDelete={() => deleteBlock(item.id)}
+      >
+        <TitleBlock
+          isPreview={false}
+          title={item.text}
+          style={item.style}
+          onChangeTitle={(t) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id ? { ...b, text: t } : b
+              )
+            )
+          }
+          onChangeStyle={(p) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id && 'style' in b
+                  ? { ...b, style: { ...b.style, ...p } }
+                  : b
+              )
+            )
+          }
+        />
+      </BlockShell>
+    </BlockCard>
+  );
+}
 
-    if (item.type === 'media') {
+
+   if (item.type === 'content') {
+  if (isPreview) {
+    return (
+      <ContentBlock
+        isPreview={true}
+        content={item.text}
+        style={item.style}
+        onChangeContent={() => {}}
+        onChangeStyle={() => {}}
+      />
+    );
+  }
+
+  return (
+    <BlockCard isActive={isActive}>
+      <BlockShell
+        isPreview={false}
+        isActive={isActive}
+        dragFn={dragFn}
+        onDelete={() => deleteBlock(item.id)}
+      >
+        <ContentBlock
+          isPreview={false}
+          content={item.text}
+          style={item.style}
+          onChangeContent={(t) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id ? { ...b, text: t } : b
+              )
+            )
+          }
+          onChangeStyle={(p) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id && 'style' in b
+                  ? { ...b, style: { ...b.style, ...p } }
+                  : b
+              )
+            )
+          }
+        />
+      </BlockShell>
+    </BlockCard>
+  );
+}
+
+
+
+if (item.type === 'media') {
+  if (isPreview) {
+    // 🔑 Preview = רק המדיה, בלי BlockCard
+    return (
+      <MediaBlock
+        isPreview={true}
+        kind={item.kind}
+        uri={item.uri}
+        width={item.width}
+        height={item.height}
+        shape={item.shape}
+        x={item.x}
+        y={item.y}
+        onChangeMedia={() => {}}
+      />
+    );
+  }
+
+  return (
+    <BlockCard isActive={isActive}>
+      <BlockShell
+        isPreview={false}
+        isActive={isActive}
+        dragFn={dragFn}
+        onDelete={() => deleteBlock(item.id)}
+      >
+        <MediaBlock
+          isPreview={false}
+          kind={item.kind}
+          uri={item.uri}
+          width={item.width}
+          height={item.height}
+          shape={item.shape}
+          x={item.x}
+          y={item.y}
+          onChangeMedia={(patch) =>
+            setBlocks(prev =>
+              prev.map(b =>
+                b.id === item.id && b.type === 'media'
+                  ? { ...b, ...patch }
+                  : b
+              )
+            )
+          }
+        />
+      </BlockShell>
+    </BlockCard>
+  );
+}
+
+
+    if (item.type === 'links') {
       return (
         <BlockCard isActive={isActive}>
-          <BlockShell isPreview={preview} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
-            <MediaBlock
-              isPreview={preview}
-              kind={item.kind}
-              uri={item.uri}
-              style={item.style}
-              onChangeStyle={(patch) => patchStyle(item.id, patch)}
-              onChangeMedia={(patch) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'media' ? { ...b, ...patch } : b)))
+          <BlockShell isPreview={isPreview} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
+            <LinksBlock
+              isPreview={isPreview}
+              links={item.links}
+              onChange={(links) =>
+                setBlocks((prev) =>
+                  prev.map((b) => (b.id === item.id && b.type === 'links' ? { ...b, links } : b))
+                )
               }
             />
           </BlockShell>
@@ -286,37 +377,101 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
       );
     }
 
-    // question
-    const q = item;
-    const isStyleOpen = openStyleForId === q.id;
+    if (item.type === 'question') {
+  const isStyleOpen = openStyleForId === item.id;
 
-    return (
-      <BlockCard isActive={isActive}>
-        <BlockShell isPreview={preview} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(q.id)}>
-          <QuestionBlock
-            isPreview={preview}
-            kind={q.kind}
-            label={q.label}
-            options={q.options}
-            required={q.required}
-            style={q.style}
-            isStyleOpen={isStyleOpen}
-            onToggleStyle={() => setOpenStyleForId((cur) => (cur === q.id ? null : q.id))}
-            onChangeLabel={(t) =>
-              setBlocks((prev) => prev.map((b) => (b.id === q.id && b.type === 'question' ? { ...b, label: t } : b)))
-            }
-            onToggleRequired={() => toggleRequired(q.id)}
-            onChangeStyle={(patch) => patchStyle(q.id, patch)}
-            onChangeOption={(idx, t) => updateQuestionOption(q.id, idx, t)}
-            onAddOption={() => addQuestionOption(q.id)}
-            onRemoveOption={(idx) => removeQuestionOption(q.id, idx)}
-          />
-        </BlockShell>
-      </BlockCard>
-    );
+  return (
+    <BlockCard isActive={isActive}>
+      <BlockShell
+        isPreview={isPreview}
+        isActive={isActive}
+        dragFn={dragFn}
+        onDelete={() => deleteBlock(item.id)}
+      >
+        <QuestionBlock
+          isPreview={isPreview}
+          kind={item.kind}
+          label={item.label}
+          options={item.options}
+          required={item.required}
+          style={item.style}
+
+          isStyleOpen={isStyleOpen}
+          onToggleStyle={() =>
+            setOpenStyleForId((cur) => (cur === item.id ? null : item.id))
+          }
+
+          onChangeLabel={(label) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id && b.type === 'question'
+                  ? { ...b, label }
+                  : b
+              )
+            )
+          }
+
+          onToggleRequired={() =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id && b.type === 'question'
+                  ? { ...b, required: !b.required }
+                  : b
+              )
+            )
+          }
+
+          onChangeStyle={(patch) =>
+            setBlocks((prev) =>
+              prev.map((b) =>
+                b.id === item.id && b.type === 'question'
+                  ? { ...b, style: { ...b.style, ...patch } }
+                  : b
+              )
+            )
+          }
+
+          onChangeOption={(idx, text) =>
+            setBlocks((prev) =>
+              prev.map((b) => {
+                if (b.id !== item.id || b.type !== 'question') return b;
+                const options = [...(b.options ?? [])];
+                options[idx] = text;
+                return { ...b, options };
+              })
+            )
+          }
+
+          onAddOption={() =>
+            setBlocks((prev) =>
+              prev.map((b) => {
+                if (b.id !== item.id || b.type !== 'question') return b;
+                const options = [...(b.options ?? [])];
+                options.push(`Option ${options.length + 1}`);
+                return { ...b, options };
+              })
+            )
+          }
+
+          onRemoveOption={(idx) =>
+            setBlocks((prev) =>
+              prev.map((b) => {
+                if (b.id !== item.id || b.type !== 'question') return b;
+                const options = [...(b.options ?? [])];
+                options.splice(idx, 1);
+                return { ...b, options };
+              })
+            )
+          }
+        />
+      </BlockShell>
+    </BlockCard>
+  );
+}
+
+
+    return null;
   };
-
-  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
 
   return (
     <BaseEditor<Block>
@@ -328,11 +483,11 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
       setShowAddMenu={setShowAddMenu}
       showFinishModal={showFinishModal}
       setShowFinishModal={setShowFinishModal}
-      renderItem={renderItem}
+      renderItem={renderItem as any}
       renderAddMenu={renderAddMenu}
       pageType="survey"
-      pageTitle={pageTitle}
-      emptyText="Start building your page"
+      pageTitle="Survey"
+      emptyText="Start building your survey"
     />
   );
 }

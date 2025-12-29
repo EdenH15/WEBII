@@ -52,7 +52,7 @@ export const TEMPLATES: TemplateItem[] = [
     name: 'Survey – Basic',
     description: 'Simple survey with questions',
     type: 'survey',
-    allowedBlocks: ['title', 'question'],
+    allowedBlocks: ['title', 'question','content'],
     previewVariant: 'survey_basic',
   },
   {
@@ -60,7 +60,7 @@ export const TEMPLATES: TemplateItem[] = [
     name: 'Survey – RSVP',
     description: 'RSVP survey for events',
     type: 'survey',
-    allowedBlocks: ['title', 'question'],
+    allowedBlocks: ['title', 'question','media', 'content', 'links'],
     previewVariant: 'survey_media',
   },
 ];
