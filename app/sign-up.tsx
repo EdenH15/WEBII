@@ -8,9 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { signUpWithUsername } from '../services/authService';
 
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../services/firebase';
+
 
 
 const isValidEmail = (email: string) => {
@@ -52,7 +52,11 @@ export default function SignUpScreen() {
     }
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      await signUpWithUsername({
+        username,
+        email,
+        password,
+      });
 
       Alert.alert(
         'Account created',

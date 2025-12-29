@@ -1,25 +1,56 @@
 import { useRouter } from 'expo-router';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getPages, subscribePages, type PageItem } from './(tabs)/data/pagesStore';
-
+import { auth } from '../services/firebase';
+import { loadPagesForUser } from '../services/pagesService';
 
 
 export default function DashboardScreen() {
-  const router = useRouter();
+const router = useRouter();
+const [pages, setPages] = React.useState<any[]>([]);
+const [loading, setLoading] = React.useState(true);
 
-  const [pages, setPages] = React.useState<PageItem[]>(getPages());
+React.useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
 
-  React.useEffect(() => {
-    const unsubscribe = subscribePages(() => {
-      setPages(getPages());
-    });
+    console.log('AUTH user uid =', user?.uid ?? 'NONE');
 
-    return unsubscribe;
-  }, []);
+    setLoading(true);
+    if (!user) {
+      setPages([]);
+      setLoading(false);
+      return;
+    }
 
-  const drafts = useMemo(() => pages.filter((p) => p.status === 'draft'), [pages]);
-  const published = useMemo(() => pages.filter((p) => p.status === 'published'), [pages]);
+    try {
+      const userPages = await loadPagesForUser(user.uid);
+      
+      console.log('Loaded pages count =', userPages.length);
+      console.log('Loaded pages userIds =', userPages.map(p => p.userId));
+
+      setPages(userPages);
+    } catch (e) {
+      setPages([]);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  return () => unsubscribe();
+}, []);
+
+
+const drafts = useMemo(
+  () => pages.filter((p) => p.status === 'draft'),
+  [pages]
+);
+
+const published = useMemo(
+  () => pages.filter((p) => p.status === 'published'),
+  [pages]
+);
+
 
   const goCreateNew = () => {
     router.push('/create-page/type');
@@ -36,13 +67,20 @@ export default function DashboardScreen() {
 return (
   <View style={styles.container}>
 
-        <TouchableOpacity
-      onPress={() => router.replace('/')}
-      activeOpacity={0.8}
-      style={styles.logoutBtn}
-    >
-      <Text style={styles.logoutText}>Logout</Text>
-    </TouchableOpacity>
+   <TouchableOpacity
+  onPress={async () => {
+    try {
+      await signOut(auth);
+    } finally {
+      router.replace('/');
+    }
+  }}
+  activeOpacity={0.8}
+  style={styles.logoutBtn}
+>
+  <Text style={styles.logoutText}>Logout</Text>
+</TouchableOpacity>
+
 
     <Text style={styles.logoText}>
       <Text style={styles.web}>WEB</Text>

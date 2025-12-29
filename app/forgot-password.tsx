@@ -1,8 +1,7 @@
 import { useRouter } from 'expo-router';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { auth } from '../services/firebase';
+import { resetPassword } from '../services/authService';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -28,16 +27,19 @@ export default function ForgotPasswordScreen() {
     }
 
     try {
-        await sendPasswordResetEmail(auth, value);
+      await resetPassword(value);
 
-        Alert.alert(
+      Alert.alert(
         'Reset link sent',
         'If an account exists for this email, a reset link was sent.'
-        );
+      );
 
-        router.replace('/sign-in');
+      router.replace('/sign-in');
     } catch (error: any) {
-        Alert.alert('Error', error.message);
+      Alert.alert(
+        'Reset failed',
+        'Unable to send reset link. Please try again.'
+      );
     }
   };
 
