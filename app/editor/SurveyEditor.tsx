@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Text, TouchableOpacity } from 'react-native';
-
+import { auth } from '../../services/firebase';
+import { Page, savePage } from '../../services/pagesService';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
 import QuestionBlock from './blocks/QuestionBlock';
 import TitleBlock from './blocks/TitleBlock';
@@ -30,10 +32,24 @@ const TEMPLATE_ALLOWED: Record<string, AllowedBlock[]> = {
   l_gallery: ['title', 'image', 'links'],
 };
 
-export default function SurveyEditor({ templateId }: { templateId: string }) {
+export default function SurveyEditor({
+  templateId,
+  page,
+}: {
+  templateId?: string;
+  page?: Page;
+}) {
+   
   const allowedBlocks = TEMPLATE_ALLOWED[String(templateId ?? '')] ?? ['title'];
+  const [blocks, setBlocks] = useState<Block[]>(page?.blocks ?? []);
+  
+  React.useEffect(() => {
+  if (page?.blocks && Array.isArray(page.blocks)) {
+    setBlocks(page.blocks);
+  }
+  }, [page]);
 
-  const [blocks, setBlocks] = useState<Block[]>([]);
+  const router = useRouter();
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(false);
@@ -280,6 +296,36 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
 
   const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
 
+  const onFinish = async (action: 'draft' | 'publish') => {
+  if (action !== 'draft') return;
+
+  const userId = auth.currentUser?.uid;
+  if (!userId) {
+    Alert.alert('Error', 'User not logged in');
+    return;
+  }
+
+  const id =
+    page?.id ??
+    (globalThis.crypto?.randomUUID?.() ??
+      Math.random().toString(36).slice(2));
+
+  const pageToSave: Page = {
+    id,
+    userId,
+    title: pageTitle,
+    type: 'survey',
+    status: 'draft',
+    templateId: page?.templateId ?? templateId ?? '',
+    blocks,
+    createdAt: page?.createdAt,
+  };
+
+  await savePage(pageToSave);
+
+  router.replace('/dashboard');
+};
+
   return (
     <BaseEditor<Block>
       blocks={blocks}
@@ -295,6 +341,8 @@ export default function SurveyEditor({ templateId }: { templateId: string }) {
       pageType="survey"
       pageTitle={pageTitle}
       emptyText="Start building your page"
+      onFinish={onFinish}
+
     />
   );
 }

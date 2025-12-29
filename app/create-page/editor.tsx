@@ -43,9 +43,15 @@ if (pageId) {
       );
     }
 
-  if (page.type === 'survey') {
-  return <SurveyEditor templateId={page.templateId ?? ''} />;
+if (page.type === 'survey') {
+  return (
+    <SurveyEditor
+      page={page}
+      templateId={String(page.templateId ?? templateId ?? '')}
+    />
+  );
 }
+
 
 if (page.type === 'landing') {
   return (
