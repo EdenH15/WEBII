@@ -78,7 +78,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
   const pageToSave: Page = {
     id,
     userId,
-    title: pageTitle,
+    title: page?.title ?? pageTitle,
     type: 'landing',
     status: 'draft',
     templateId: page?.templateId ?? templateId,
