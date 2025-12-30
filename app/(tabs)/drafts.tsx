@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import PublishFlow from '../../components/PublishFlow';
 import { auth } from '../../services/firebase';
-import { deletePage, duplicatePage, loadPagesForUser, renamePage } from '../../services/pagesService';
+import { deletePage, duplicatePage, loadPagesForUser, publishPage, renamePage } from '../../services/pagesService';
 
 export default function DraftsScreen() {
   const router = useRouter();
@@ -139,6 +139,26 @@ const onDuplicate = async () => {
     openPublishChoice(selectedId);
   };
 
+  const onConfirmPublish = async () => {
+    if (!publishId || !shareValue) return;
+  
+    try {
+      await publishPage(publishId, shareValue);
+  
+      // update local UI immediately
+      setPages((prev) =>
+        prev.map((p) =>
+          p.id === publishId ? { ...p, status: 'published', url: shareValue } : p
+        )
+      );
+  
+      closeShare();               // closes modal + clears ids
+      router.replace('/published'); // go see it
+    } catch (e) {
+      Alert.alert('Publish failed', String(e));
+    }
+  };
+
   // Generates a public demo link for the draft and opens the share modal
   const publishViaLink = () => {
     if (!publishId) return;
@@ -149,11 +169,11 @@ const onDuplicate = async () => {
   };
 
   // Generates a QR-based demo value for the draft and opens the share modal
-  const publishViaQR = () => {
+ const publishViaQR = () => {
     if (!publishId) return;
-    const qrValue = `WEBII-QR-DEMO:${publishId}`;
+    const link = `https://webii.app/demo/${publishId}`;
     closePublishChoice();
-    setShareValue(qrValue);
+    setShareValue(link);    
     setShareOpen(true);
   };
 
@@ -324,9 +344,7 @@ const onDuplicate = async () => {
         onPublishViaQR={publishViaQR}
         onCopy={onCopy}
         onShare={onShare}
-        onConfirm={() =>
-          Alert.alert('Coming soon', 'Publishing will be enabled after backend sync')
-        }
+        onConfirm={onConfirmPublish}
         onCloseShare={closeShare}
       />
     </View>
