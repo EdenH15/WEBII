@@ -6,11 +6,12 @@ import LandingEditor from '../editor/LandingEditor';
 import SurveyEditor from '../editor/SurveyEditor';
 
 export default function CreatePageEditorRouter() {
- const { type, templateId, pageId } = useLocalSearchParams<{
-  type?: string;
-  templateId?: string;
-  pageId?: string;
-}>();
+  const { type, templateId, pageId, preview } = useLocalSearchParams<{
+    type?: string;
+    templateId?: string;
+    pageId?: string;
+    preview?: string;
+  }>();
 
 const [page, setPage] = useState<any | null>(null);
 const [loading, setLoading] = useState(false);

@@ -1,17 +1,16 @@
 import {
-    collection,
-    deleteDoc,
-    doc,
-    getDoc,
-    getDocs,
-    query,
-    serverTimestamp,
-    setDoc,
-    updateDoc,
-    where
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where
 } from 'firebase/firestore';
 import { db } from './firebase';
-
 export type PageStatus = 'draft' | 'published';
 export type PageType = 'landing' | 'survey';
 
@@ -39,6 +38,15 @@ export async function savePage(page: Page) {
     },
     { merge: true }
   );
+}
+
+export async function publishPage(pageId: string, url: string) {
+  const ref = doc(db, 'pages', pageId);
+  await updateDoc(ref, {
+    status: 'published',
+    url,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function loadPage(pageId: string): Promise<Page | null> {

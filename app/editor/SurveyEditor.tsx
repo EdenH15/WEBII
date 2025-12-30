@@ -57,12 +57,14 @@ type Block =
     };
 
 export default function SurveyEditor({
-  templateId,
-  page,
-}: {
-  templateId: string;
-  page?: Page;
-}) {
+    templateId,
+    page,
+    startPreview = false,
+  }: {
+    templateId: string;
+    page?: any;
+    startPreview?: boolean;
+  }) {
  
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
@@ -76,7 +78,7 @@ export default function SurveyEditor({
 
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
-  const [isPreview, setIsPreview] = useState(false);
+  const [isPreview, setIsPreview] = useState(startPreview);
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
   const router = useRouter();
 
