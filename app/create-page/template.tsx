@@ -3,7 +3,6 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { getTemplatesByType, PageType, TemplateItem } from '../data/templates';
 
-// ✅ Preview “מצויר” (כמו Canva) – בלי תמונות
 function TemplatePreview({ variant }: { variant: TemplateItem['previewVariant'] }) {
   if (variant === 'survey_basic') {
     return (
