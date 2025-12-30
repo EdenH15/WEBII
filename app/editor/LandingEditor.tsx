@@ -39,13 +39,16 @@ type LandingBlock =
       links: LinkItem[];
     };
 
-export default function LandingEditor({
-  templateId,
-  page,
-}: {
-  templateId: string;
-  page?: Page;
-}) {
+    export default function LandingEditor({
+      templateId,
+      page,
+      startPreview = false,
+    }: {
+      templateId: string;
+      page?: any;
+      startPreview?: boolean;
+    }) {
+
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
@@ -58,7 +61,7 @@ export default function LandingEditor({
 
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
-  const [isPreview, setIsPreview] = useState(false);
+  const [isPreview, setIsPreview] = useState(startPreview);
   const router = useRouter();
 
 const onFinish = async (action: 'draft' | 'publish') => {
@@ -78,7 +81,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
   const pageToSave: Page = {
     id,
     userId,
-    title: page?.title ?? pageTitle,
+    title: pageTitle,
     type: 'landing',
     status: 'draft',
     templateId: page?.templateId ?? templateId,

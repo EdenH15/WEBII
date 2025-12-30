@@ -57,12 +57,14 @@ type Block =
     };
 
 export default function SurveyEditor({
-  templateId,
-  page,
-}: {
-  templateId: string;
-  page?: Page;
-}) {
+    templateId,
+    page,
+    startPreview = false,
+  }: {
+    templateId: string;
+    page?: any;
+    startPreview?: boolean;
+  }) {
  
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
@@ -76,15 +78,12 @@ export default function SurveyEditor({
 
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
-  const [isPreview, setIsPreview] = useState(false);
+  const [isPreview, setIsPreview] = useState(startPreview);
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
   const router = useRouter();
 
 const pageTitle =
-  page?.title ??
-  blocks.find((b) => b.type === 'title')?.text?.trim() ??
-  'Untitled Survey';
-
+  blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
 
 const onFinish = async (action: 'draft' | 'publish') => {
   if (action !== 'draft') return;
@@ -100,19 +99,16 @@ const onFinish = async (action: 'draft' | 'publish') => {
     (globalThis.crypto?.randomUUID?.() ??
       Math.random().toString(36).slice(2));
 
-  const cleanBlocks = JSON.parse(JSON.stringify(blocks));
-
   const pageToSave: Page = {
-  id,
-  userId,
-  title: pageTitle,
-  type: 'survey',
-  status: 'draft',
-  templateId: page?.templateId ?? templateId ?? '',
-  blocks: cleanBlocks,
-  createdAt: page?.createdAt,
-};
-
+    id,
+    userId,
+    title: pageTitle,
+    type: 'survey',
+    status: 'draft',
+    templateId: page?.templateId ?? templateId,
+    blocks,
+    createdAt: page?.createdAt,
+  };
 
   await savePage(pageToSave);
   router.replace('/dashboard');
