@@ -10,16 +10,18 @@ import {
 } from 'react-native';
 import { signUpWithUsername } from '../services/authService';
 
-
-
-
+/**
+ * Validates email format using a simple regex.
+ * Returns true if the email structure is valid.
+ */
 const isValidEmail = (email: string) => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); // basic email format validation
 };
 
 export default function SignUpScreen() {
   const router = useRouter();
 
+  /*FORM STATE*/
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
@@ -27,6 +29,10 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  /**
+   * Handles account creation flow.
+   * Validates inputs and creates a new user via the auth service.
+   */
   const onCreateAccount = async () => {
     if (
       !firstName.trim() ||
@@ -36,18 +42,17 @@ export default function SignUpScreen() {
       !password.trim() ||
       !confirmPassword.trim()
     ) {
-      Alert.alert('Missing info', 'Please fill in all fields.');
+      Alert.alert('Missing info', 'Please fill in all fields.'); // prevent empty submission
       return;
     }
 
     if (!isValidEmail(email)) {
-      Alert.alert('Invalid email', 'Please enter a valid email address.');
+      Alert.alert('Invalid email', 'Please enter a valid email address.'); // email format check
       return;
     }
 
-
     if (password !== confirmPassword) {
-      Alert.alert('Passwords do not match', 'Please re-check your password.');
+      Alert.alert('Passwords do not match', 'Please re-check your password.'); // password confirmation check
       return;
     }
 
@@ -56,22 +61,23 @@ export default function SignUpScreen() {
         username,
         email,
         password,
-      });
+      }); // create user in auth service
 
       Alert.alert(
         'Account created',
         'Your account has been created successfully.'
       );
 
-      router.replace('/dashboard');
+      router.replace('/dashboard'); // redirect after successful sign up
     } catch (error: any) {
       Alert.alert(
         'Sign up failed',
-        error.message
+        error.message // surface backend/auth error message
       );
     }
   };
 
+  /*UI*/
   return (
     <View style={styles.container}>
       {/* Logo */}
@@ -81,7 +87,6 @@ export default function SignUpScreen() {
       </Text>
 
       <Text style={styles.title}>Create Account</Text>
-      
 
       {/* Inputs */}
       <TextInput
@@ -106,7 +111,7 @@ export default function SignUpScreen() {
         placeholder="Username"
         placeholderTextColor="#999"
         style={styles.input}
-        autoCapitalize="none"
+        autoCapitalize="none" // usernames should not auto-capitalize
       />
 
       <TextInput
@@ -116,7 +121,7 @@ export default function SignUpScreen() {
         placeholderTextColor="#999"
         style={styles.input}
         autoCapitalize="none"
-        keyboardType="email-address"
+        keyboardType="email-address" // optimized keyboard for email input
       />
 
       <TextInput
@@ -125,7 +130,7 @@ export default function SignUpScreen() {
         placeholder="Password"
         placeholderTextColor="#999"
         style={styles.input}
-        secureTextEntry
+        secureTextEntry // hides password characters
       />
 
       <TextInput
@@ -134,7 +139,7 @@ export default function SignUpScreen() {
         placeholder="Confirm password"
         placeholderTextColor="#999"
         style={styles.input}
-        secureTextEntry
+        secureTextEntry // hides confirmation password
       />
 
       {/* Create account */}
@@ -152,6 +157,7 @@ export default function SignUpScreen() {
   );
 }
 
+/*STYLES*/
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -177,11 +183,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
     marginTop: 2,
-  },
-  subtitle: {
-    textAlign: 'center',
-    color: '#666',
-    marginBottom: 18,
   },
 
   input: {

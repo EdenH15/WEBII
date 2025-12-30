@@ -1,15 +1,18 @@
 import {
-    createUserWithEmailAndPassword,
-    sendPasswordResetEmail,
-    signInWithEmailAndPassword,
-} from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { auth, db } from "./firebase";
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  signInWithCredential,
+  signInWithEmailAndPassword
+} from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from './firebase';
+
+/*SIGN UP*/
 
 /**
- * Register a new user
- * UI: username + password + email
- * Firebase: email + password
+ * Creates a new user with email & password and assigns a unique username.
+ * Ensures the username is not already taken before creating the account.
  */
 export async function signUpWithUsername(params: {
   username: string;
@@ -17,61 +20,90 @@ export async function signUpWithUsername(params: {
   password: string;
 }) {
   const { username, email, password } = params;
-  const usernameKey = username.toLowerCase();
+  const usernameKey = username.toLowerCase(); // normalize username for uniqueness
 
-  // 1) Check if username already exists
-  const usernameRef = doc(db, "usernames", usernameKey);
+  const usernameRef = doc(db, 'usernames', usernameKey);
   const usernameSnap = await getDoc(usernameRef);
   if (usernameSnap.exists()) {
-    throw new Error("Username already exists");
+    throw new Error('Username already exists'); // prevent duplicate usernames
   }
 
-  // 2) Create Firebase Auth user (email+password)
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const cred = await createUserWithEmailAndPassword(auth, email, password); // create Firebase Auth user
   const uid = cred.user.uid;
 
-  // 3) Save user profile
-  await setDoc(doc(db, "users", uid), {
+  await setDoc(doc(db, 'users', uid), {
     uid,
     username,
     email,
-    createdAt: serverTimestamp(),
+    createdAt: serverTimestamp(), // store creation time
   });
 
-  // 4) Save username -> (uid,email) mapping
-  await setDoc(usernameRef, {
-    uid,
-    email,
-  });
+  await setDoc(usernameRef, { uid, email }); // map username → user
 
   return uid;
 }
 
-/**
- * Login with username + password (UI)
- * Behind the scenes: lookup email by username, then Firebase sign-in
- */
-export async function signInWithUsername(params: { username: string; password: string }) {
-  const { username, password } = params;
-  const usernameKey = username.toLowerCase();
+/*EMAIL / USERNAME SIGN IN*/
 
-  // 1) Find email by username
-  const usernameRef = doc(db, "usernames", usernameKey);
-  const usernameSnap = await getDoc(usernameRef);
-  if (!usernameSnap.exists()) {
-    throw new Error("User not found");
+/**
+ * Signs in a user using either email or username.
+ * Automatically detects the identifier type.
+ */
+export async function signInSmart(params: {
+  identifier: string;
+  password: string;
+}) {
+  const { identifier, password } = params;
+
+  // Email-based login
+  if (identifier.includes('@')) {
+    const cred = await signInWithEmailAndPassword(auth, identifier, password);
+    return cred.user.uid;
   }
 
-  const { email } = usernameSnap.data() as { email: string };
+  // Username-based login
+  const usernameKey = identifier.toLowerCase();
+  const snap = await getDoc(doc(db, 'usernames', usernameKey));
 
-  // 2) Firebase sign-in with email+password
-  const cred = await signInWithEmailAndPassword(auth, email, password);
+  if (!snap.exists()) {
+    throw new Error('User not found'); // username does not exist
+  }
+
+  const { email } = snap.data() as { email: string };
+  const cred = await signInWithEmailAndPassword(auth, email, password); // sign in using resolved email
   return cred.user.uid;
 }
 
+/*GOOGLE SIGN IN*/
+
 /**
- * Forgot password (by email)
+ * Signs in a user using a Google ID token.
+ * Creates a user document if this is the first login.
+ */
+export async function signInWithGoogleCredential(idToken: string) {
+  const credential = GoogleAuthProvider.credential(idToken); // convert ID token to Firebase credential
+  const result = await signInWithCredential(auth, credential);
+
+  const user = result.user;
+  const ref = doc(db, 'users', user.uid);
+  const snap = await getDoc(ref);
+
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      uid: user.uid,
+      email: user.email,
+      createdAt: serverTimestamp(), // create user record on first Google login
+    });
+  }
+
+  return user.uid;
+}
+
+/*PASSWORD RESET*/
+
+/**
+ * Sends a password reset email to the given address.
  */
 export async function resetPassword(email: string) {
-  await sendPasswordResetEmail(auth, email);
+  await sendPasswordResetEmail(auth, email); // Firebase handles email delivery
 }
