@@ -208,7 +208,9 @@ const onDuplicate = async () => {
 
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>DRAFT</Text>
-        <Text style={styles.actionHint}>Tap to edit</Text>
+        <Text style={styles.actionHint}>
+          {item.type === 'survey' ? 'Survey' : 'Landing page'}
+        </Text>
       </View>
     </TouchableOpacity>
   );
