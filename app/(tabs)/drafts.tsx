@@ -14,38 +14,51 @@ import {
 } from 'react-native';
 import PublishFlow from '../../components/PublishFlow';
 import { auth } from '../../services/firebase';
-import { deletePage, duplicatePage, loadPagesForUser, renamePage } from '../../services/pagesService';
+import { deletePage, duplicatePage, loadPagesForUser, publishPage, renamePage } from '../../services/pagesService';
 
 export default function DraftsScreen() {
   const router = useRouter();
+
+  // All pages (drafts + published) loaded from Firebase for the current user
   const [pages, setPages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Controls the kebab (⋯) menu for a selected draft
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Controls the publish flow modal (link / QR publishing)
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishId, setPublishId] = useState<string | null>(null);
+
+  // Share modal state (used for copying / sharing publish links)
   const [shareOpen, setShareOpen] = useState(false);
   const [shareValue, setShareValue] = useState<string | null>(null);
 
+  // Opens the actions menu (three dots) for a specific draft
   const openMenu = (id: string) => {
     setSelectedId(id);
     setMenuOpen(true);
   };
 
+  // Closes the draft actions menu and clears the selected draft
   const closeMenu = () => {
     setMenuOpen(false);
     setSelectedId(null);
   };
 
+  // Opens the publish options modal for the selected draft
   const openPublishChoice = (id: string) => {
     setPublishId(id);
     setPublishOpen(true);
   };
 
+  // Closes the publish options modal
   const closePublishChoice = () => {
     setPublishOpen(false);
   };
 
+  // Navigates to the editor screen to continue editing the selected draft
   const onContinueEditing = () => {
     if (!selectedId) return;
     closeMenu();
@@ -55,6 +68,7 @@ export default function DraftsScreen() {
     });
   };
 
+  // Deletes the selected draft from Firebase after user confirmation
   const onDelete = () => {
     if (!selectedId) return;
     const id = selectedId;
@@ -74,6 +88,7 @@ export default function DraftsScreen() {
     ]);
   };
 
+  // Renames the selected draft both in Firebase and locally in state
   const onRename = () => {
   if (!selectedId) return;
 
@@ -89,7 +104,7 @@ export default function DraftsScreen() {
 
           await renamePage(selectedId, text);
 
-          // בינתיים רק עדכון לוקאלי (בלי Firebase)
+          // Update local state immediately so the UI reflects the change without reloading
           setPages((prev) =>
             prev.map((p) =>
               p.id === selectedId ? { ...p, title: text } : p
@@ -104,6 +119,7 @@ export default function DraftsScreen() {
   );
 };
 
+// Creates a copy of the selected draft with a new ID and "(copy)" suffix
 const onDuplicate = async () => {
   if (!selectedId) return;
 
@@ -116,13 +132,34 @@ const onDuplicate = async () => {
   setPages((prev) => [newPage, ...prev]);
 };
 
-
+  // Opens the publish options menu for the selected draft
   const onPublish = () => {
     if (!selectedId) return;
     closeMenu();
     openPublishChoice(selectedId);
   };
 
+  const onConfirmPublish = async () => {
+    if (!publishId || !shareValue) return;
+  
+    try {
+      await publishPage(publishId, shareValue);
+  
+      // update local UI immediately
+      setPages((prev) =>
+        prev.map((p) =>
+          p.id === publishId ? { ...p, status: 'published', url: shareValue } : p
+        )
+      );
+  
+      closeShare();               // closes modal + clears ids
+      router.replace('/published'); // go see it
+    } catch (e) {
+      Alert.alert('Publish failed', String(e));
+    }
+  };
+
+  // Generates a public demo link for the draft and opens the share modal
   const publishViaLink = () => {
     if (!publishId) return;
     const link = `https://webii.app/demo/${publishId}`;
@@ -131,20 +168,23 @@ const onDuplicate = async () => {
     setShareOpen(true);
   };
 
-  const publishViaQR = () => {
+  // Generates a QR-based demo value for the draft and opens the share modal
+ const publishViaQR = () => {
     if (!publishId) return;
-    const qrValue = `WEBII-QR-DEMO:${publishId}`;
+    const link = `https://webii.app/demo/${publishId}`;
     closePublishChoice();
-    setShareValue(qrValue);
+    setShareValue(link);    
     setShareOpen(true);
   };
 
+  // Copies the generated publish link or QR value to the clipboard
   const onCopy = async () => {
     if (!shareValue) return;
     await Clipboard.setStringAsync(shareValue);
     Alert.alert('Copied', 'Copied to clipboard');
   };
 
+  // Shares the publish link or QR value using the device's native share dialog
   const onShare = async () => {
     if (!shareValue) return;
     try {
@@ -160,11 +200,13 @@ const onDuplicate = async () => {
     setPublishId(null);
   };
 
+  // Filter only draft pages to be displayed on this screen
   const drafts = useMemo(
     () => pages.filter((p) => p.status === 'draft'),
     [pages]
   );
 
+  // Listen to authentication changes and load all pages for the logged-in user
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setLoading(true);
@@ -174,6 +216,7 @@ const onDuplicate = async () => {
         return;
       }
       try {
+        // Fetch all pages (drafts & published) that belong to the current user
         const userPages = await loadPagesForUser(user.uid);
         setPages(userPages);
       } finally {
@@ -183,6 +226,7 @@ const onDuplicate = async () => {
     return unsubscribe;
   }, []);
 
+  // Renders a single draft card with title, last edited time, type, and actions menu
   const renderItem = ({ item }: { item: any }) => (
     <TouchableOpacity activeOpacity={0.9} style={styles.card}>
       <View style={styles.rowBetween}>
@@ -208,7 +252,9 @@ const onDuplicate = async () => {
 
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>DRAFT</Text>
-        <Text style={styles.actionHint}>Tap to edit</Text>
+        <Text style={styles.actionHint}>
+          {item.type === 'survey' ? 'Survey' : 'Landing page'}
+        </Text>
       </View>
     </TouchableOpacity>
   );
@@ -288,6 +334,7 @@ const onDuplicate = async () => {
         </View>
       </Modal>
 
+      {/* Publish flow modal: allows publishing via link or QR (backend pending) */}
       <PublishFlow
         publishVisible={publishOpen}
         shareVisible={shareOpen}
@@ -297,9 +344,7 @@ const onDuplicate = async () => {
         onPublishViaQR={publishViaQR}
         onCopy={onCopy}
         onShare={onShare}
-        onConfirm={() =>
-          Alert.alert('Coming soon', 'Publishing will be enabled after backend sync')
-        }
+        onConfirm={onConfirmPublish}
         onCloseShare={closeShare}
       />
     </View>
