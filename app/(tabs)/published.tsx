@@ -122,13 +122,14 @@ export default function PublishedScreen() {
   };
   
   const onPreview = () => {
-    if (!selectedId) return;
-    closeMenu();
-    router.push({
-      pathname: '/create-page/editor',
-      params: { pageId: selectedId, preview: '1' },
-    });
-  };
+  if (!selectedId) return;
+  closeMenu();
+  router.push({
+    pathname: '/preview/[pageId]',
+    params: { pageId: selectedId },
+  });
+};
+
 
   const openPreviewById = (id: string) => {
     router.push({
@@ -146,11 +147,7 @@ export default function PublishedScreen() {
   const goBackToDashboard = () => router.replace('/dashboard');
 
   const renderItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      style={styles.card}
-      onPress={() => openPreviewById(item.id)}
-    >
+   <View style={styles.card}>
       <View style={styles.rowBetween}>
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
@@ -175,17 +172,12 @@ export default function PublishedScreen() {
           ? new Date(item.updatedAt.seconds * 1000).toLocaleString()
           : '—'}
       </Text>
-      {item.url ? (
-  <Text style={styles.urlText} numberOfLines={1}>
-    {item.url}
-  </Text>
-) : null}
 
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>LIVE</Text>
-        <Text style={styles.actionHint}>Tap for details</Text>
       </View>
-    </TouchableOpacity>
+    </View>
+
   );
 
   return (

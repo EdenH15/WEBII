@@ -65,8 +65,6 @@ type LandingBlock =
   const router = useRouter();
 
 const onFinish = async (action: 'draft' | 'publish') => {
-  if (action !== 'draft') return;
-
   const userId = auth.currentUser?.uid;
   if (!userId) {
     Alert.alert('Error', 'User not logged in');
@@ -81,9 +79,9 @@ const onFinish = async (action: 'draft' | 'publish') => {
   const pageToSave: Page = {
     id,
     userId,
-    title: pageTitle,
+    title: page?.title ?? pageTitle,
     type: 'landing',
-    status: 'draft',
+    status: action === 'publish' ? 'published' : 'draft',
     templateId: page?.templateId ?? templateId,
     blocks,
     createdAt: page?.createdAt,
@@ -328,8 +326,6 @@ const onFinish = async (action: 'draft' | 'publish') => {
       setShowFinishModal={setShowFinishModal}
       renderItem={renderItem as any}
       renderAddMenu={renderAddMenu}
-      pageType="landing"
-      pageTitle={pageTitle}
       emptyText="Start building your page"
       onFinish={onFinish}
 

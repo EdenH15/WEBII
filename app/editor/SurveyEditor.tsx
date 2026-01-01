@@ -86,8 +86,6 @@ const pageTitle =
   blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Survey';
 
 const onFinish = async (action: 'draft' | 'publish') => {
-  if (action !== 'draft') return;
-
   const userId = auth.currentUser?.uid;
   if (!userId) {
     Alert.alert('Error', 'User not logged in');
@@ -102,9 +100,9 @@ const onFinish = async (action: 'draft' | 'publish') => {
   const pageToSave: Page = {
     id,
     userId,
-    title: pageTitle,
+    title: page?.title ?? pageTitle,
     type: 'survey',
-    status: 'draft',
+    status: action === 'publish' ? 'published' : 'draft',
     templateId: page?.templateId ?? templateId,
     blocks,
     createdAt: page?.createdAt,
@@ -539,10 +537,8 @@ if (item.type === 'media') {
       setShowFinishModal={setShowFinishModal}
       renderItem={renderItem as any}
       renderAddMenu={renderAddMenu}
-      pageType="survey"
       emptyText="Start building your survey"
-      pageTitle={pageTitle}
-onFinish={onFinish}
+      onFinish={onFinish}
 
     />
   );

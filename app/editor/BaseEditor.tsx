@@ -14,7 +14,6 @@ import {
   View,
 } from 'react-native';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
-import { addPage } from '../(tabs)/data/pagesStore';
 import PublishFlow from '../../components/PublishFlow';
 
 import TitleBlock from './blocks/TitleBlock';
@@ -168,18 +167,16 @@ export default function BaseEditor<TItem extends BaseItem>({
     setShareOpen(true);
   };
 
-  const confirmPublish = () => {
-    addPage({
-      title: pageTitle?.trim() || 'Untitled Page',
-      type: pageType,
-      status: 'published',
-      url: shareValue ?? undefined,
-    });
+ const confirmPublish = () => {
+  setShareOpen(false);
+  setShareValue(null);
 
-    setShareOpen(false);
-    setShareValue(null);
-    router.replace('/dashboard');
-  };
+  if (onFinish) {
+    onFinish('publish');
+  }
+};
+
+
 
   const onCopy = async () => {
     if (!shareValue) return;
@@ -192,23 +189,10 @@ export default function BaseEditor<TItem extends BaseItem>({
     setShareValue(null);
   };
 
-  const handleFinish = (action: EditorFinishAction) => {
-    setShowFinishModal(false);
-
-    if (onFinish) {
-      onFinish(action);
-      return;
-    }
-
-    addPage({
-      title: pageTitle?.trim() || 'Untitled Page',
-      type: pageType,
-      status: action === 'draft' ? 'draft' : 'published',
-      url: action === 'publish' ? publishedUrl ?? 'https://example.com/webii/' + Date.now() : undefined,
-    });
-
-    router.replace(action === 'draft' ? '/drafts' : '/published');
-  };
+ const handleFinish = (action: EditorFinishAction) => {
+  setShowFinishModal(false);
+  onFinish?.(action);
+};
 
   return (
     <KeyboardAvoidingView
