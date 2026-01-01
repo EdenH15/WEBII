@@ -1,4 +1,4 @@
-/* ===================== TYPES ===================== */
+/*TYPES*/
 
 export type TemplateId =
   | 'landing-basic'
@@ -28,7 +28,7 @@ export type TemplateItem = {
     | 'survey_media';
 };
 
-/* ===================== TEMPLATES ===================== */
+/*TEMPLATES*/
 
 export const TEMPLATES: TemplateItem[] = [
   {
@@ -36,7 +36,7 @@ export const TEMPLATES: TemplateItem[] = [
     name: 'Landing – Basic',
     description: 'Clean landing page with title, content and links',
     type: 'landing',
-    allowedBlocks: ['title', 'content', 'media', 'links'],
+    allowedBlocks: ['title', 'content', 'links'],
     previewVariant: 'landing_classic',
   },
   {
@@ -65,16 +65,16 @@ export const TEMPLATES: TemplateItem[] = [
   },
 ];
 
-/* ===================== HELPERS ===================== */
+/*HELPERS*/
 
 export const getTemplateById = (id?: TemplateId): TemplateItem => {
   if (!id) {
-    return TEMPLATES[0]; // fallback בטוח
+    return TEMPLATES[0]; 
   }
 
   const tpl = TEMPLATES.find((t) => t.id === id);
   if (!tpl) {
-    return TEMPLATES[0]; // fallback גם אם יש ID לא מוכר
+    return TEMPLATES[0]; 
   }
 
   return tpl;

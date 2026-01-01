@@ -25,7 +25,7 @@ export type EditorFinishAction = 'draft' | 'publish';
 
 export type BaseItem = { id: string; type: string };
 
-/* ===================== SHARED HELPERS (NO DUPLICATION) ===================== */
+/*SHARED HELPERS*/
 
 export type TitleBlockItem = {
   id: string;
@@ -101,7 +101,7 @@ export const renderTitleBlock = <T extends BaseItem>({
   );
 };
 
-/* ===================== BASE EDITOR ===================== */
+/*BASE EDITOR*/
 
 type Props<TItem extends BaseItem> = {
   blocks: TItem[];
@@ -337,7 +337,7 @@ export default function BaseEditor<TItem extends BaseItem>({
   );
 }
 
-/* ===================== Shared UI: BlockCard & BlockShell ===================== */
+/*Shared UI: BlockCard & BlockShell*/
 
 export function BlockCard({ isActive, children }: { isActive: boolean; children: React.ReactNode }) {
   return <View style={[styles.blockCard, isActive ? { opacity: 0.85 } : null]}>{children}</View>;
@@ -393,7 +393,7 @@ export function BlockShell({
   );
 }
 
-/* ===================== STYLES ===================== */
+/*STYLES*/
 
 export const styles = StyleSheet.create({
   container: {

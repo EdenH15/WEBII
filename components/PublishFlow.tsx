@@ -36,7 +36,7 @@ export default function PublishFlow({
 
   return (
     <>
-      {/* -------- Publish choice modal -------- */}
+      {/*Publish choice modal*/}
       <Modal transparent animationType="fade" visible={publishVisible}>
         <View style={styles.menuOverlay}>
           <TouchableOpacity

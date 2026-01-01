@@ -9,7 +9,6 @@ export default function ForgotPasswordScreen() {
 
   const isEmailValid = useMemo(() => {
     const value = email.trim();
-    // בדיקת מייל בסיסית (מספיק לפרויקט דמו)
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }, [email]);
 

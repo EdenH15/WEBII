@@ -7,67 +7,94 @@ import PublishFlow from '../../components/PublishFlow';
 import { auth } from '../../services/firebase';
 import { deletePage, loadPagesForUser } from '../../services/pagesService';
 
+/**
+ * PublishedScreen
+ * Displays all published pages of the current user
+ * and allows sharing, previewing and deleting them.
+ */
 export default function PublishedScreen() {
   const router = useRouter();
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  /*UI state*/
+  const [menuOpen, setMenuOpen] = useState(false);      
+  const [selectedId, setSelectedId] = useState<string | null>(null); // active page id
 
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareValue, setShareValue] = useState<string | null>(null);
-  const [pages, setPages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [publishOpen, setPublishOpen] = useState(false);   // publish method chooser
+  const [shareOpen, setShareOpen] = useState(false);       // share dialog
+  const [shareValue, setShareValue] = useState<string | null>(null); // link / QR value
 
+  const [pages, setPages] = useState<any[]>([]);           // all user pages
+  const [loading, setLoading] = useState(true);            // loading indicator
+
+  /**
+   * Memoized list of published pages only.
+   * Recomputed only when pages array changes.
+   */
   const published = useMemo(
     () => pages.filter((p) => p.status === 'published'),
     [pages]
   );
 
+  /**
+   * Listen to Firebase auth changes
+   * and load pages for the logged-in user.
+   */
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setLoading(true);
 
       if (!user) {
-        setPages([]);
+        setPages([]);           // clear data on logout
         setLoading(false);
         return;
       }
 
       try {
-        const userPages = await loadPagesForUser(user.uid);
+        const userPages = await loadPagesForUser(user.uid); // fetch user pages
         setPages(userPages);
       } finally {
-        setLoading(false);
+        setLoading(false);      // always stop loading
       }
     });
 
-    return unsub;
+    return unsub; // cleanup auth listener
   }, []);
 
+ 
   const openMenu = (id: string) => {
     setSelectedId(id);
     setMenuOpen(true);
   };
+
   
   const closeMenu = () => {
     setMenuOpen(false);
   };
-  
+
+  /**
+   * Start share flow (choose link / QR).
+   */
   const onSharePress = () => {
     if (!selectedId) return;
     closeMenu();
     setPublishOpen(true);
   };
-  
+
+  /** Close publish method selection */
   const closePublishChoice = () => setPublishOpen(false);
-  
+
+  /**
+   * Close share modal and reset state.
+   */
   const closeShare = () => {
     setShareOpen(false);
     setShareValue(null);
     setSelectedId(null);
   };
-  
+
+  /**
+   * Generate and share page via link.
+   */
   const publishViaLink = () => {
     if (!selectedId) return;
     const link = `https://webii.app/demo/${selectedId}`;
@@ -75,7 +102,10 @@ export default function PublishedScreen() {
     setShareValue(link);
     setShareOpen(true);
   };
-  
+
+  /**
+   * Generate and share page via QR (same URL for now).
+   */
   const publishViaQR = () => {
     if (!selectedId) return;
     const link = `https://webii.app/demo/${selectedId}`;
@@ -83,13 +113,19 @@ export default function PublishedScreen() {
     setShareValue(link);
     setShareOpen(true);
   };
-  
+
+  /**
+   * Copy share value to clipboard.
+   */
   const onCopy = async () => {
     if (!shareValue) return;
     await Clipboard.setStringAsync(shareValue);
     Alert.alert('Copied', 'Copied to clipboard');
   };
-  
+
+  /**
+   * Open native OS share dialog.
+   */
   const onShare = async () => {
     if (!shareValue) return;
     try {
@@ -98,88 +134,108 @@ export default function PublishedScreen() {
       Alert.alert('Share failed', String(e));
     }
   };
-  
+
+  /** Confirm share and close dialog */
   const onConfirmShare = () => {
     closeShare();
   };
-  
+
+  /**
+   * Delete a published page after confirmation.
+   */
   const onDelete = () => {
     if (!selectedId) return;
     const id = selectedId;
     closeMenu();
-  
+
     Alert.alert('Delete published page?', 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deletePage(id);
-          setPages((prev) => prev.filter((p) => p.id !== id));
+          await deletePage(id); // delete from DB
+          setPages((prev) => prev.filter((p) => p.id !== id)); // update UI
         },
       },
     ]);
   };
-  
+
+  /**
+   * Preview published page in editor (read-only).
+   */
   const onPreview = () => {
     if (!selectedId) return;
     closeMenu();
     router.push({
       pathname: '/create-page/editor',
-      params: { pageId: selectedId, preview: '1' },
+      params: { pageId: selectedId, preview: '1' }, // preview flag
     });
   };
 
+  /**
+   * Open preview directly from card tap.
+   */
   const openPreviewById = (id: string) => {
     router.push({
       pathname: '/create-page/editor',
       params: { pageId: id, preview: '1' },
     });
   };
-  
+
+  /**
+   * Placeholder for analytics screen.
+   */
   const onAnalytics = () => {
     if (!selectedId) return;
     closeMenu();
     Alert.alert('Analytics', 'Analytics screen will be added soon.');
   };
 
+  /** Navigate back to dashboard */
   const goBackToDashboard = () => router.replace('/dashboard');
 
+  /**
+   * Render a single published page card.
+   */
   const renderItem = ({ item }: { item: any }) => (
     <TouchableOpacity
       activeOpacity={0.9}
       style={styles.card}
-      onPress={() => openPreviewById(item.id)}
+      onPress={() => openPreviewById(item.id)} // open preview on tap
     >
       <View style={styles.rowBetween}>
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-  <View style={styles.badge}>
-    <Text style={styles.badgeText}>{String(item.type).toUpperCase()}</Text>
-  </View>
 
-  <TouchableOpacity
-    onPress={() => openMenu(item.id)}
-    activeOpacity={0.8}
-    style={styles.kebabBtn}
-  >
-    <Text style={styles.kebabText}>⋯</Text>
-  </TouchableOpacity>
-</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{String(item.type).toUpperCase()}</Text>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => openMenu(item.id)}
+            activeOpacity={0.8}
+            style={styles.kebabBtn}
+          >
+            <Text style={styles.kebabText}>⋯</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
       <Text style={styles.cardSub}>
         Last updated:{' '}
         {item.updatedAt?.seconds
-          ? new Date(item.updatedAt.seconds * 1000).toLocaleString()
+          ? new Date(item.updatedAt.seconds * 1000).toLocaleString() // Firestore timestamp
           : '—'}
       </Text>
+
       {item.url ? (
-  <Text style={styles.urlText} numberOfLines={1}>
-    {item.url}
-  </Text>
-) : null}
+        <Text style={styles.urlText} numberOfLines={1}>
+          {item.url}
+        </Text>
+      ) : null}
 
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>LIVE</Text>
@@ -188,21 +244,26 @@ export default function PublishedScreen() {
     </TouchableOpacity>
   );
 
+  /* ---------- UI ---------- */
   return (
     <View style={styles.container}>
+      {/* Back */}
       <TouchableOpacity style={styles.backButton} onPress={goBackToDashboard} activeOpacity={0.85}>
         <Text style={styles.backText}>Back</Text>
       </TouchableOpacity>
 
+      {/* Logo */}
       <Text style={styles.logoText}>
         <Text style={styles.web}>WEB</Text>
         <Text style={styles.ii}>II</Text>
       </Text>
 
+      {/* Header */}
       <View style={styles.titleBar}>
         <Text style={styles.titleBarText}>Published</Text>
       </View>
 
+      {/* Content */}
       {loading ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>Loading…</Text>
@@ -223,6 +284,8 @@ export default function PublishedScreen() {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      {/* Context menu */}
       <Modal transparent animationType="fade" visible={menuOpen}>
         <View style={styles.menuOverlay}>
           <TouchableOpacity
@@ -254,6 +317,7 @@ export default function PublishedScreen() {
         </View>
       </Modal>
 
+      {/* Publish / Share flow */}
       <PublishFlow
         publishVisible={publishOpen}
         shareVisible={shareOpen}

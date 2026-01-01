@@ -6,115 +6,153 @@ import { auth } from '../services/firebase';
 import { loadPagesForUser } from '../services/pagesService';
 
 
+/**
+ * DashboardScreen
+ * Main dashboard screen showing user's pages summary and navigation.
+ */
 export default function DashboardScreen() {
-const router = useRouter();
-const [pages, setPages] = React.useState<any[]>([]);
-const [loading, setLoading] = React.useState(true);
+  const router = useRouter();
 
-React.useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+  // Holds all pages loaded for the current user
+  const [pages, setPages] = React.useState<any[]>([]);
 
-    console.log('AUTH user uid =', user?.uid ?? 'NONE');
+  // Controls loading state while fetching auth/pages
+  const [loading, setLoading] = React.useState(true);
 
-    setLoading(true);
-    if (!user) {
-      setPages([]);
-      setLoading(false);
-      return;
-    }
+  /**
+   * Listen to Firebase auth state changes.
+   * Loads user pages when authenticated, clears state on logout.
+   */
+  React.useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      console.log('AUTH user uid =', user?.uid ?? 'NONE'); // debug auth state
 
-    try {
-      const userPages = await loadPagesForUser(user.uid);
-      
-      console.log('Loaded pages count =', userPages.length);
-      console.log('Loaded pages userIds =', userPages.map(p => p.userId));
+      setLoading(true);
 
-      setPages(userPages);
-    } catch (e) {
-      setPages([]);
-    } finally {
-      setLoading(false);
-    }
-  });
+      if (!user) {
+        setPages([]);      // clear data when logged out
+        setLoading(false);
+        return;
+      }
 
-  return () => unsubscribe();
-}, []);
+      try {
+        const userPages = await loadPagesForUser(user.uid); // fetch user-owned pages
 
+        console.log('Loaded pages count =', userPages.length);
+        console.log('Loaded pages userIds =', userPages.map(p => p.userId));
 
-const drafts = useMemo(
-  () => pages.filter((p) => p.status === 'draft'),
-  [pages]
-);
+        setPages(userPages);
+      } catch (e) {
+        setPages([]); // fallback on fetch error
+      } finally {
+        setLoading(false); // ensure loading is always cleared
+      }
+    });
 
-const published = useMemo(
-  () => pages.filter((p) => p.status === 'published'),
-  [pages]
-);
+    return () => unsubscribe(); // cleanup auth listener on unmount
+  }, []);
 
+  /**
+   * Derived list of draft pages.
+   * Memoized to avoid unnecessary recalculations.
+   */
+  const drafts = useMemo(
+    () => pages.filter((p) => p.status === 'draft'),
+    [pages]
+  );
 
+  /**
+   * Derived list of published pages.
+   * Memoized to avoid unnecessary recalculations.
+   */
+  const published = useMemo(
+    () => pages.filter((p) => p.status === 'published'),
+    [pages]
+  );
+
+  /**
+   * Navigate to page creation flow.
+   */
   const goCreateNew = () => {
     router.push('/create-page/type');
   };
 
+  /**
+   * Navigate to drafts list screen.
+   */
   const goDrafts = () => {
     router.push('/drafts');
   };
 
+  /**
+   * Navigate to published pages list screen.
+   */
   const goPublished = () => {
     router.push('/published');
   };
 
-return (
-  <View style={styles.container}>
+  return (
+    <View style={styles.container}>
 
-   <TouchableOpacity
-  onPress={async () => {
-    try {
-      await signOut(auth);
-    } finally {
-      router.replace('/');
-    }
-  }}
-  activeOpacity={0.8}
-  style={styles.logoutBtn}
->
-  <Text style={styles.logoutText}>Logout</Text>
-</TouchableOpacity>
-
-
-    <Text style={styles.logoText}>
-      <Text style={styles.web}>WEB</Text>
-      <Text style={styles.ii}>II</Text>
-    </Text>
-
-    <Text style={styles.title}>Your Dashboard</Text>
-    <Text style={styles.subtitle}>All your pages in one place</Text>
-
-    <TouchableOpacity style={styles.primaryButton} onPress={goCreateNew} activeOpacity={0.9}>
-      <Text style={styles.primaryButtonText}>+ Create new page</Text>
-    </TouchableOpacity>
-
-    <View style={{ marginTop: 16, gap: 12 }}>
-      <TouchableOpacity style={styles.folderCard} onPress={goDrafts} activeOpacity={0.9}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.folderTitle}>Drafts</Text>
-          <Text style={styles.folderCount}>{drafts.length}</Text>
-        </View>
-        <Text style={styles.folderSub}>Your unfinished pages</Text>
+      <TouchableOpacity
+        onPress={async () => {
+          try {
+            await signOut(auth); // terminate Firebase session
+          } finally {
+            router.replace('/'); // always redirect to entry screen
+          }
+        }}
+        activeOpacity={0.8}
+        style={styles.logoutBtn}
+      >
+        <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.folderCard} onPress={goPublished} activeOpacity={0.9}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.folderTitle}>Published</Text>
-          <Text style={styles.folderCount}>{published.length}</Text>
-        </View>
-        <Text style={styles.folderSub}>Pages that are live</Text>
+      <Text style={styles.logoText}>
+        <Text style={styles.web}>WEB</Text>
+        <Text style={styles.ii}>II</Text>
+      </Text>
+
+      <Text style={styles.title}>Your Dashboard</Text>
+      <Text style={styles.subtitle}>All your pages in one place</Text>
+
+      <TouchableOpacity
+        style={styles.primaryButton}
+        onPress={goCreateNew}
+        activeOpacity={0.9}
+      >
+        <Text style={styles.primaryButtonText}>+ Create new page</Text>
       </TouchableOpacity>
+
+      <View style={{ marginTop: 16, gap: 12 }}>
+        <TouchableOpacity
+          style={styles.folderCard}
+          onPress={goDrafts}
+          activeOpacity={0.9}
+        >
+          <View style={styles.rowBetween}>
+            <Text style={styles.folderTitle}>Drafts</Text>
+            <Text style={styles.folderCount}>{drafts.length}</Text> {/* dynamic count */}
+          </View>
+          <Text style={styles.folderSub}>Your unfinished pages</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.folderCard}
+          onPress={goPublished}
+          activeOpacity={0.9}
+        >
+          <View style={styles.rowBetween}>
+            <Text style={styles.folderTitle}>Published</Text>
+            <Text style={styles.folderCount}>{published.length}</Text> {/* dynamic count */}
+          </View>
+          <Text style={styles.folderSub}>Pages that are live</Text>
+        </TouchableOpacity>
+      </View>
     </View>
-  </View>
-);
-
+  );
 }
+
 
 const styles = StyleSheet.create({
   container: {

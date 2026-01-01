@@ -18,7 +18,7 @@ import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
 
 
-/* ---------- Types ---------- */
+/*Types*/
 
 type QuestionKind =
   | 'yes_no'
@@ -116,7 +116,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
 
 
 
-  /* ---------- Add blocks ---------- */
+  /*Add blocks*/
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -204,7 +204,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /* ---------- Add menu ---------- */
+  /*Add menu*/
 
   const renderAddMenu = () => (
     <>
@@ -258,7 +258,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     </>
   );
 
-  /* ---------- Render item ---------- */
+  /*Render item*/
 
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     const dragFn = !isPreview ? drag : undefined;
@@ -364,7 +364,6 @@ const onFinish = async (action: 'draft' | 'publish') => {
 
 if (item.type === 'media') {
   if (isPreview) {
-    // 🔑 Preview = רק המדיה, בלי BlockCard
     return (
       <MediaBlock
         isPreview={true}
@@ -542,7 +541,7 @@ if (item.type === 'media') {
       pageType="survey"
       emptyText="Start building your survey"
       pageTitle={pageTitle}
-onFinish={onFinish}
+      onFinish={onFinish}
 
     />
   );

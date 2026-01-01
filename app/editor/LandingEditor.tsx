@@ -17,7 +17,7 @@ import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
 
 
-/* ---------- Types ---------- */
+/*Types*/
 
 type LandingBlock =
   | { id: string; type: 'title'; text: string; style: BlockStyle }
@@ -93,7 +93,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
   router.replace('/dashboard');
 };
 
-  /* ---------- Add blocks ---------- */
+  /*Add blocks*/
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -156,7 +156,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /* ---------- Add menu ---------- */
+  /*Add menu*/
 
   const renderAddMenu = () => (
     <>
@@ -186,7 +186,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     </>
   );
 
-  /* ---------- Render item ---------- */
+  /*Render item*/
 
   const renderItem = ({
     item,
@@ -199,7 +199,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     isActive: boolean;
     isPreview: boolean;
   }) => {
-    /* ===== PREVIEW ===== */
+    /*PREVIEW*/
 
     if (preview) {
       if (item.type === 'title') {
@@ -222,7 +222,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
       return null;
     }
 
-    /* ===== EDIT ===== */
+    /*EDIT */
 
     const dragFn = drag;
 

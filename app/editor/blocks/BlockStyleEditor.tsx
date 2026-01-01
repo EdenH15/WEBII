@@ -6,10 +6,10 @@ type Props = {
   value: BlockStyle;
   onChange: (patch: Partial<BlockStyle>) => void;
 
-  // בסיס לכל הבלוקים
+ 
   showCardControls?: boolean;
 
-  // תוספת רק לשאלות
+ 
   showOptionColor?: boolean;
 };
 
@@ -58,7 +58,7 @@ export default function BlockStyleEditor({
 
   return (
     <View style={s.wrap}>
-      {/* ✅ Row 1: Border + Align + Radius  (NO WRAP, horizontal scroll) */}
+      {/*Border + Align + Radius*/}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -106,7 +106,7 @@ export default function BlockStyleEditor({
         )}
       </ScrollView>
 
-      {/* ✅ Row 2: Size + Bold (NO WRAP, horizontal scroll) */}
+      {/*Size + Bold (NO WRAP, horizontal scroll)*/}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -137,7 +137,7 @@ export default function BlockStyleEditor({
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ✅ Row 3: Colors (Text / Block / Option) */}
+      {/*Colors (Text / Block / Option) */}
       <View style={s.colorRow}>
         <ColorPick label="Text" color={value.textColor} onPress={() => openColor('text')} />
         <ColorPick label="Block" color={value.backgroundColor} onPress={() => openColor('card')} />
@@ -153,7 +153,7 @@ export default function BlockStyleEditor({
           <View style={s.modal}>
             <Text style={s.modalTitle}>Pick color</Text>
 
-            {/* ✅ back to "preview square + hex input" */}
+            {/*back to "preview square + hex input" */}
             <View style={s.hexRow}>
               <View
                 style={[
