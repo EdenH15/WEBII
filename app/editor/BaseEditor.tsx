@@ -1,5 +1,4 @@
 import * as Clipboard from 'expo-clipboard';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   Alert,
@@ -17,8 +16,7 @@ import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flat
 import PublishFlow from '../../components/PublishFlow';
 
 import TitleBlock from './blocks/TitleBlock';
-import type { BlockStyle } from './editorTypes';
-import { defaultBlockStyle } from './editorTypes';
+import { defaultBlockStyle, type BlockStyle } from './editorTypes';
 
 export type EditorFinishAction = 'draft' | 'publish';
 
@@ -109,6 +107,8 @@ type Props<TItem extends BaseItem> = {
   isPreview: boolean;
   setIsPreview: React.Dispatch<React.SetStateAction<boolean>>;
 
+  readOnly?: boolean;
+
   showAddMenu: boolean;
   setShowAddMenu: React.Dispatch<React.SetStateAction<boolean>>;
 
@@ -120,10 +120,6 @@ type Props<TItem extends BaseItem> = {
 
   emptyText?: string;
 
-  pageType: 'survey' | 'landing';
-  pageTitle?: string;
-  publishedUrl?: string;
-
   onFinish?: (action: EditorFinishAction) => void;
 };
 
@@ -132,6 +128,7 @@ export default function BaseEditor<TItem extends BaseItem>({
   setBlocks,
   isPreview,
   setIsPreview,
+  readOnly = false, // 👈 זה
   showAddMenu,
   setShowAddMenu,
   showFinishModal,
@@ -139,12 +136,8 @@ export default function BaseEditor<TItem extends BaseItem>({
   renderItem,
   renderAddMenu,
   emptyText = 'Start building your page',
-  pageType,
-  pageTitle,
-  publishedUrl,
   onFinish,
 }: Props<TItem>) {
-  const router = useRouter();
   const [publishOpen, setPublishOpen] = React.useState(false);
   const [shareOpen, setShareOpen] = React.useState(false);
   const [shareValue, setShareValue] = React.useState<string | null>(null);
@@ -241,19 +234,28 @@ export default function BaseEditor<TItem extends BaseItem>({
         )}
 
         {/* BOTTOM BAR */}
-        <View style={styles.bottomBar}>
-          <TouchableOpacity
-            style={[styles.secondaryBtn, isPreview && styles.secondaryBtnActive]}
-            onPress={() => setIsPreview((p) => !p)}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.secondaryBtnText}>{isPreview ? 'Back to Edit' : 'Preview'}</Text>
-          </TouchableOpacity>
+        {!readOnly && (
+          <View style={styles.bottomBar}>
+            <TouchableOpacity
+              style={[styles.secondaryBtn, isPreview && styles.secondaryBtnActive]}
+              onPress={() => setIsPreview((p) => !p)}
+              activeOpacity={0.9}
+            >
+              <Text style={styles.secondaryBtnText}>
+                {isPreview ? 'Back to Edit' : 'Preview'}
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity style={styles.primaryBtn} onPress={() => setShowFinishModal(true)} activeOpacity={0.9}>
-            <Text style={styles.primaryBtnText}>Finish</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={() => setShowFinishModal(true)}
+              activeOpacity={0.9}
+            >
+              <Text style={styles.primaryBtnText}>Finish</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
 
         {/* ADD BLOCK MODAL */}
         <Modal transparent animationType="fade" visible={showAddMenu}>

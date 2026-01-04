@@ -57,14 +57,16 @@ type Block =
     };
 
 export default function SurveyEditor({
-    templateId,
-    page,
-    startPreview = false,
-  }: {
-    templateId: string;
-    page?: any;
-    startPreview?: boolean;
-  }) {
+  page,
+  templateId,
+  startPreview = false,
+  readOnly = false,
+}: {
+  page?: any;
+  templateId: string;
+  startPreview?: boolean;
+  readOnly?: boolean;
+}) {
  
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
@@ -79,6 +81,7 @@ export default function SurveyEditor({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(startPreview);
+  const effectivePreview = isPreview || readOnly;
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
   const router = useRouter();
 
@@ -526,20 +529,21 @@ if (item.type === 'media') {
   };
 
   return (
-    <BaseEditor<Block>
-      blocks={blocks}
-      setBlocks={setBlocks}
-      isPreview={isPreview}
-      setIsPreview={setIsPreview}
-      showAddMenu={showAddMenu}
-      setShowAddMenu={setShowAddMenu}
-      showFinishModal={showFinishModal}
-      setShowFinishModal={setShowFinishModal}
-      renderItem={renderItem as any}
-      renderAddMenu={renderAddMenu}
-      emptyText="Start building your survey"
-      onFinish={onFinish}
+   <BaseEditor<Block>
+    blocks={blocks}
+    setBlocks={setBlocks}
+    isPreview={effectivePreview}
+    setIsPreview={readOnly ? (() => {}) as any : setIsPreview}
+    readOnly={readOnly}
+    showAddMenu={showAddMenu}
+    setShowAddMenu={setShowAddMenu}
+    showFinishModal={showFinishModal}
+    setShowFinishModal={setShowFinishModal}
+    renderItem={renderItem as any}
+    renderAddMenu={renderAddMenu}
+    emptyText="Start building your survey"
+    onFinish={onFinish}
+  />
 
-    />
   );
 }

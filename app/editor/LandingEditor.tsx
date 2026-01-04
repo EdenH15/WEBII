@@ -40,14 +40,16 @@ type LandingBlock =
     };
 
     export default function LandingEditor({
-      templateId,
-      page,
-      startPreview = false,
-    }: {
-      templateId: string;
-      page?: any;
-      startPreview?: boolean;
-    }) {
+  page,
+  templateId,
+  startPreview = false,
+  readOnly = false,
+}: {
+  page?: any;
+  templateId: string;
+  startPreview?: boolean;
+  readOnly?: boolean;
+}) {
 
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
@@ -62,6 +64,7 @@ type LandingBlock =
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [isPreview, setIsPreview] = useState(startPreview);
+  const effectivePreview = isPreview || readOnly;
   const router = useRouter();
 
 const onFinish = async (action: 'draft' | 'publish') => {
@@ -315,20 +318,21 @@ const onFinish = async (action: 'draft' | 'publish') => {
   const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Landing';
 
   return (
-    <BaseEditor<LandingBlock>
-      blocks={blocks}
-      setBlocks={setBlocks}
-      isPreview={isPreview}
-      setIsPreview={setIsPreview}
-      showAddMenu={showAddMenu}
-      setShowAddMenu={setShowAddMenu}
-      showFinishModal={showFinishModal}
-      setShowFinishModal={setShowFinishModal}
-      renderItem={renderItem as any}
-      renderAddMenu={renderAddMenu}
-      emptyText="Start building your page"
-      onFinish={onFinish}
+   <BaseEditor<LandingBlock>
+    blocks={blocks}
+    setBlocks={setBlocks}
+    isPreview={effectivePreview}
+    setIsPreview={readOnly ? (() => {}) as any : setIsPreview}
+    readOnly={readOnly}  
+    showAddMenu={showAddMenu}
+    setShowAddMenu={setShowAddMenu}
+    showFinishModal={showFinishModal}
+    setShowFinishModal={setShowFinishModal}
+    renderItem={renderItem as any}
+    renderAddMenu={renderAddMenu}
+    emptyText="Start building your page"
+    onFinish={onFinish}
+  />
 
-    />
   );
 }

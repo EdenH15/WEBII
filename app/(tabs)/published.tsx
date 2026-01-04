@@ -121,14 +121,16 @@ export default function PublishedScreen() {
     ]);
   };
   
-  const onPreview = () => {
+const onPreview = () => {
   if (!selectedId) return;
   closeMenu();
+
   router.push({
-    pathname: '/preview/[pageId]',
-    params: { pageId: selectedId },
+    pathname: '/create-page/editor',
+    params: { pageId: selectedId, preview: '1', from: 'published' },
   });
 };
+
 
 
   const openPreviewById = (id: string) => {
