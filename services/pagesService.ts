@@ -54,7 +54,10 @@ export async function loadPage(pageId: string): Promise<Page | null> {
   const snap = await getDoc(ref);
 
   if (!snap.exists()) return null;
-  return snap.data() as Page;
+   return {
+    id: snap.id,
+    ...(snap.data() as Omit<Page, 'id'>),
+  };
 }
 
 export async function loadPagesForUser(userId: string): Promise<Page[]> {
@@ -64,7 +67,10 @@ export async function loadPagesForUser(userId: string): Promise<Page[]> {
   );
 
   const snapshot = await getDocs(q);
-  return snapshot.docs.map(doc => doc.data() as Page);
+   return snapshot.docs.map(d => ({
+    id: d.id,
+    ...(d.data() as Omit<Page, 'id'>),
+  }));
 }
 
 export async function deletePage(pageId: string) {

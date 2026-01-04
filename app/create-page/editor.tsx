@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { loadPage } from '../../services/pagesService';
@@ -6,13 +6,17 @@ import LandingEditor from '../editor/LandingEditor';
 import SurveyEditor from '../editor/SurveyEditor';
 
 export default function CreatePageEditorRouter() {
-  const { type, templateId, pageId, preview } = useLocalSearchParams<{
-    type?: string;
-    templateId?: string;
-    pageId?: string;
-    preview?: string;
-  }>();
+const { type, templateId, pageId, preview, from } = useLocalSearchParams<{
+  type?: string;
+  templateId?: string;
+  pageId?: string;
+  preview?: string;
+  from?: string;
+}>();
+const router = useRouter();
 
+const showBackToPublished = preview === '1' && from === 'published';
+const isReadOnlyPreview = preview === '1' && from === 'published';
 const [page, setPage] = useState<any | null>(null);
 const [loading, setLoading] = useState(false);
 
@@ -44,24 +48,75 @@ if (pageId) {
       );
     }
 
+
 if (page.type === 'survey') {
   return (
-    <SurveyEditor
-      page={page}
-      templateId={String(page.templateId ?? templateId ?? '')}
-    />
+    <View style={{ flex: 1 }}>
+      {showBackToPublished && (
+        <View style={{ position: 'absolute', top: 52, left: 18, zIndex: 20 }}>
+          <Text
+            onPress={() => router.replace('/published')}
+            style={{
+              paddingVertical: 10,
+              paddingHorizontal: 12,
+              borderRadius: 12,
+              backgroundColor: 'rgba(255,255,255,0.85)',
+              borderWidth: 1,
+              borderColor: 'rgba(123,46,255,0.25)',
+              color: '#4B1DB3',
+              fontWeight: '800',
+            }}
+          >
+            Back
+          </Text>
+        </View>
+      )}
+
+      <SurveyEditor
+        page={page}
+        templateId={String(page.templateId ?? templateId ?? '')}
+        startPreview={preview === '1'}
+        readOnly={isReadOnlyPreview}
+      />
+    </View>
   );
 }
 
 
 if (page.type === 'landing') {
   return (
-    <LandingEditor
-      page={page}
-      templateId={String(page.templateId ?? templateId ?? '')}
-    />
+    <View style={{ flex: 1 }}>
+      {showBackToPublished && (
+        <View style={{ position: 'absolute', top: 52, left: 18, zIndex: 20 }}>
+          <Text
+            onPress={() => router.replace('/published')}
+            style={{
+              paddingVertical: 10,
+              paddingHorizontal: 12,
+              borderRadius: 12,
+              backgroundColor: 'rgba(255,255,255,0.85)',
+              borderWidth: 1,
+              borderColor: 'rgba(123,46,255,0.25)',
+              color: '#4B1DB3',
+              fontWeight: '800',
+            }}
+          >
+            Back
+          </Text>
+        </View>
+      )}
+
+      <LandingEditor
+        page={page}
+        templateId={String(page.templateId ?? templateId ?? '')}
+        startPreview={preview === '1'}
+        readOnly={isReadOnlyPreview}
+      />
+    </View>
   );
 }
+
+
 
 return (
   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
