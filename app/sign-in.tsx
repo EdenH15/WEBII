@@ -157,6 +157,15 @@ export default function SignInScreen() {
       <TouchableOpacity onPress={() => router.push('/forgot-password')}>
         <Text style={styles.linkCenter}>Forgot password?</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+  onPress={() => router.push('/worker-login')}
+  activeOpacity={0.8}
+>
+  <Text style={styles.workerLink}>
+    Team member? Join with code
+  </Text>
+</TouchableOpacity>
+
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
@@ -259,4 +268,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: { color: '#7B2EFF', fontSize: 16, fontWeight: '700' },
+workerLink: {
+  marginTop: 28,      
+  marginBottom: 12,   
+  textAlign: 'center',
+  color: '#7B2EFF',
+  fontWeight: '700',
+},
+
+
 });

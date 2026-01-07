@@ -23,7 +23,7 @@ export default function DraftsScreen() {
   const [pages, setPages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Controls the kebab (⋯) menu for a selected draft
+  // Controls the kebab menu for a selected draft
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -263,7 +263,7 @@ const onDuplicate = async () => {
     <View style={styles.container}>
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.replace('/dashboard')}
+        onPress={() => router.push('/dashboard')}
         activeOpacity={0.85}
       >
         <Text style={styles.backText}>Back</Text>

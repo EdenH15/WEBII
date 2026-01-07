@@ -10,13 +10,15 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}
-    >
+  <Tabs
+  screenOptions={{
+    headerShown: false,
+    headerTitle: () => null,
+    tabBarButton: HapticTab,
+    tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+  }}
+>
+
       <Tabs.Screen
         name="index"
         options={{

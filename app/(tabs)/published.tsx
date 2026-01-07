@@ -2,33 +2,43 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
 import PublishFlow from '../../components/PublishFlow';
+import { getSessionForUser } from '../../services/authService';
 import { auth } from '../../services/firebase';
 import { deletePage, loadPagesForUser } from '../../services/pagesService';
 
 /**
  * PublishedScreen
- * Displays all published pages of the current user
- * and allows sharing, previewing and deleting them.
+ * Displays all published pages for the current creator or worker.
+ * Workers cannot delete pages and only see the owner's pages.
  */
 export default function PublishedScreen() {
   const router = useRouter();
 
-  /*UI state*/
-  const [menuOpen, setMenuOpen] = useState(false);      
-  const [selectedId, setSelectedId] = useState<string | null>(null); // active page id
+  /* UI state */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareValue, setShareValue] = useState<string | null>(null);
 
-  const [publishOpen, setPublishOpen] = useState(false);   // publish method chooser
-  const [shareOpen, setShareOpen] = useState(false);       // share dialog
-  const [shareValue, setShareValue] = useState<string | null>(null); // link / QR value
-
-  const [pages, setPages] = useState<any[]>([]);           // all user pages
-  const [loading, setLoading] = useState(true);            // loading indicator
+  const [pages, setPages] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isWorker, setIsWorker] = useState(false);
 
   /**
-   * Memoized list of published pages only.
-   * Recomputed only when pages array changes.
+   * Returns only pages with status = published.
    */
   const published = useMemo(
     () => pages.filter((p) => p.status === 'published'),
@@ -36,43 +46,52 @@ export default function PublishedScreen() {
   );
 
   /**
-   * Listen to Firebase auth changes
-   * and load pages for the logged-in user.
+   * Loads pages depending on whether the logged-in user
+   * is a creator or a worker.
    */
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setLoading(true);
 
       if (!user) {
-        setPages([]);           // clear data on logout
+        setPages([]);
         setLoading(false);
         return;
       }
 
       try {
-        const userPages = await loadPagesForUser(user.uid); // fetch user pages
+        const session = await getSessionForUser(user.uid);
+        const ownerId = session ? session.ownerId : user.uid;
+
+        setIsWorker(!!session);
+
+        const userPages = await loadPagesForUser(ownerId);
         setPages(userPages);
       } finally {
-        setLoading(false);      // always stop loading
+        setLoading(false);
       }
     });
 
-    return unsub; // cleanup auth listener
+    return unsub;
   }, []);
 
- 
+  /**
+   * Opens the context menu for a specific page.
+   */
   const openMenu = (id: string) => {
     setSelectedId(id);
     setMenuOpen(true);
   };
 
-  
+  /**
+   * Closes the context menu.
+   */
   const closeMenu = () => {
     setMenuOpen(false);
   };
 
   /**
-   * Start share flow (choose link / QR).
+   * Opens the share method selector.
    */
   const onSharePress = () => {
     if (!selectedId) return;
@@ -80,11 +99,11 @@ export default function PublishedScreen() {
     setPublishOpen(true);
   };
 
-  /** Close publish method selection */
+  /** Closes publish method modal. */
   const closePublishChoice = () => setPublishOpen(false);
 
   /**
-   * Close share modal and reset state.
+   * Closes the share dialog and resets share state.
    */
   const closeShare = () => {
     setShareOpen(false);
@@ -93,7 +112,7 @@ export default function PublishedScreen() {
   };
 
   /**
-   * Generate and share page via link.
+   * Share via direct link.
    */
   const publishViaLink = () => {
     if (!selectedId) return;
@@ -104,7 +123,7 @@ export default function PublishedScreen() {
   };
 
   /**
-   * Generate and share page via QR (same URL for now).
+   * Share via QR (same link).
    */
   const publishViaQR = () => {
     if (!selectedId) return;
@@ -115,7 +134,7 @@ export default function PublishedScreen() {
   };
 
   /**
-   * Copy share value to clipboard.
+   * Copies the share value to the clipboard.
    */
   const onCopy = async () => {
     if (!shareValue) return;
@@ -124,7 +143,7 @@ export default function PublishedScreen() {
   };
 
   /**
-   * Open native OS share dialog.
+   * Opens native OS share dialog.
    */
   const onShare = async () => {
     if (!shareValue) return;
@@ -135,17 +154,18 @@ export default function PublishedScreen() {
     }
   };
 
-  /** Confirm share and close dialog */
+  /** Confirms share and closes the dialog. */
   const onConfirmShare = () => {
     closeShare();
   };
 
   /**
-   * Delete a published page after confirmation.
+   * Deletes a published page (creator only).
    */
   const onDelete = () => {
     if (!selectedId) return;
     const id = selectedId;
+
     closeMenu();
 
     Alert.alert('Delete published page?', 'This cannot be undone.', [
@@ -154,27 +174,28 @@ export default function PublishedScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deletePage(id); // delete from DB
-          setPages((prev) => prev.filter((p) => p.id !== id)); // update UI
+          await deletePage(id);
+          setPages((prev) => prev.filter((p) => p.id !== id));
         },
       },
     ]);
   };
 
   /**
-   * Preview published page in editor (read-only).
+   * Opens preview from the menu.
    */
   const onPreview = () => {
     if (!selectedId) return;
     closeMenu();
+
     router.push({
       pathname: '/create-page/editor',
-      params: { pageId: selectedId, preview: '1' }, // preview flag
+      params: { pageId: selectedId, preview: '1', from: 'published' },
     });
   };
 
   /**
-   * Open preview directly from card tap.
+   * Opens preview from tapping a card.
    */
   const openPreviewById = (id: string) => {
     router.push({
@@ -184,7 +205,7 @@ export default function PublishedScreen() {
   };
 
   /**
-   * Placeholder for analytics screen.
+   * Opens analytics (placeholder).
    */
   const onAnalytics = () => {
     if (!selectedId) return;
@@ -192,18 +213,14 @@ export default function PublishedScreen() {
     Alert.alert('Analytics', 'Analytics screen will be added soon.');
   };
 
-  /** Navigate back to dashboard */
-  const goBackToDashboard = () => router.replace('/dashboard');
+  /** Navigates back to dashboard. */
+  const goBackToDashboard = () => router.push('/dashboard');
 
   /**
-   * Render a single published page card.
+   * Renders a single published page card.
    */
   const renderItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      style={styles.card}
-      onPress={() => openPreviewById(item.id)} // open preview on tap
-    >
+    <View style={styles.card}>
       <View style={styles.rowBetween}>
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
@@ -227,28 +244,25 @@ export default function PublishedScreen() {
       <Text style={styles.cardSub}>
         Last updated:{' '}
         {item.updatedAt?.seconds
-          ? new Date(item.updatedAt.seconds * 1000).toLocaleString() // Firestore timestamp
+          ? new Date(item.updatedAt.seconds * 1000).toLocaleString()
           : '—'}
       </Text>
 
-      {item.url ? (
-        <Text style={styles.urlText} numberOfLines={1}>
-          {item.url}
-        </Text>
-      ) : null}
-
       <View style={styles.cardFooter}>
         <Text style={styles.statusPill}>LIVE</Text>
-        <Text style={styles.actionHint}>Tap for details</Text>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 
   /* ---------- UI ---------- */
   return (
     <View style={styles.container}>
       {/* Back */}
-      <TouchableOpacity style={styles.backButton} onPress={goBackToDashboard} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={goBackToDashboard}
+        activeOpacity={0.85}
+      >
         <Text style={styles.backText}>Back</Text>
       </TouchableOpacity>
 
@@ -272,7 +286,9 @@ export default function PublishedScreen() {
       ) : published.length === 0 ? (
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>No published pages yet</Text>
-          <Text style={styles.emptyText}>When you publish a page, it will appear here.</Text>
+          <Text style={styles.emptyText}>
+            When you publish a page, it will appear here.
+          </Text>
         </View>
       ) : (
         <FlatList
@@ -307,12 +323,16 @@ export default function PublishedScreen() {
               <Text style={styles.menuItemText}>View analytics</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.menuItem, { borderBottomWidth: 0 }]}
-              onPress={onDelete}
-            >
-              <Text style={[styles.menuItemText, { color: '#B00020' }]}>Delete</Text>
-            </TouchableOpacity>
+            {!isWorker && (
+              <TouchableOpacity
+                style={[styles.menuItem, { borderBottomWidth: 0 }]}
+                onPress={onDelete}
+              >
+                <Text style={[styles.menuItemText, { color: '#B00020' }]}>
+                  Delete
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </Modal>
@@ -334,7 +354,7 @@ export default function PublishedScreen() {
   );
 }
 
-
+/* ----------------------------- Styles ----------------------------- */
 
 const styles = StyleSheet.create({
   container: {
@@ -342,7 +362,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFEFFF',
     paddingTop: 52,
   },
-
   backButton: {
     position: 'absolute',
     top: 52,
@@ -360,7 +379,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 14,
   },
-
   logoText: {
     fontSize: 34,
     fontWeight: '800',
@@ -373,7 +391,6 @@ const styles = StyleSheet.create({
   },
   web: { color: '#FFD84D' },
   ii: { color: '#7B2EFF' },
-
   titleBar: {
     width: '100%',
     backgroundColor: '#7B2EFF',
@@ -390,7 +407,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.6,
   },
-
   emptyWrap: {
     flex: 1,
     paddingHorizontal: 24,
@@ -409,7 +425,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     maxWidth: 320,
   },
-
   card: {
     marginHorizontal: 24,
     padding: 16,
@@ -426,7 +441,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 16, fontWeight: '800', flex: 1 },
   cardSub: { marginTop: 8, color: '#555' },
-
   badge: {
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -435,8 +449,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(123,46,255,0.18)',
   },
-  badgeText: { color: '#4B1DB3', fontWeight: '900', fontSize: 12 },
-
+  badgeText: {
+    color: '#4B1DB3',
+    fontWeight: '900',
+    fontSize: 12,
+  },
   cardFooter: {
     marginTop: 12,
     flexDirection: 'row',
@@ -453,15 +470,12 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontSize: 12,
   },
-
   actionHint: { color: '#666', fontWeight: '700' },
-
   urlText: {
     marginTop: 6,
     color: '#4B1DB3',
     fontWeight: '700',
   },
-
   kebabBtn: {
     width: 34,
     height: 30,
@@ -478,7 +492,6 @@ const styles = StyleSheet.create({
     color: '#4B1DB3',
     marginTop: -6,
   },
-  
   menuOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.25)',
@@ -506,5 +519,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#2D1B69',
   },
-  
 });
