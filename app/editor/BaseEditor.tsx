@@ -1,121 +1,41 @@
-import * as Clipboard from 'expo-clipboard';
-import React from 'react';
+import React from "react";
 import {
   Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
-import PublishFlow from '../../components/PublishFlow';
+} from "react-native";
+import DraggableFlatList, {
+  RenderItemParams,
+} from "react-native-draggable-flatlist";
 
-import TitleBlock from './blocks/TitleBlock';
-import { defaultBlockStyle, type BlockStyle } from './editorTypes';
+import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
+import PublishFlow from "../../components/PublishFlow";
 
-export type EditorFinishAction = 'draft' | 'publish';
+import type { BaseItem, EditorFinishAction } from "./editorTypes";
 
-export type BaseItem = { id: string; type: string };
-
-/* ===================== SHARED HELPERS (NO DUPLICATION) ===================== */
-
-export type TitleBlockItem = {
-  id: string;
-  type: 'title';
-  text: string;
-  style: BlockStyle;
-};
-
-export const makeTitleBlock = (): TitleBlockItem => ({
-  id: Date.now().toString(),
-  type: 'title',
-  text: '',
-  style: { ...defaultBlockStyle(), bold: true, fontSize: 24, align: 'center' },
-});
-
-export const appendBlock = <T extends { id: string }>(
-  setBlocks: React.Dispatch<React.SetStateAction<T[]>>,
-  block: T
-) => setBlocks((prev) => [...prev, block]);
-
-export const deleteById = <T extends { id: string }>(
-  setBlocks: React.Dispatch<React.SetStateAction<T[]>>,
-  id: string
-) => setBlocks((prev) => prev.filter((b) => b.id !== id));
-
-export const updateTitleText = <T extends { id: string; type: string }>(
-  setBlocks: React.Dispatch<React.SetStateAction<T[]>>,
-  id: string,
-  text: string
-) => {
-  setBlocks((prev) => prev.map((b: any) => (b.id === id && b.type === 'title' ? { ...b, text } : b)));
-};
-
-export const patchTitleStyle = <T extends { id: string; type: string }>(
-  setBlocks: React.Dispatch<React.SetStateAction<T[]>>,
-  id: string,
-  patch: Partial<BlockStyle>
-) => {
-  setBlocks((prev) =>
-    prev.map((b: any) => (b.id === id && b.type === 'title' ? { ...b, style: { ...b.style, ...patch } } : b))
-  );
-};
-
-export const renderTitleBlock = <T extends BaseItem>({
-  item,
-  setBlocks,
-  isPreview,
-  isActive,
-  drag,
-  onDelete,
-}: {
-  item: TitleBlockItem;
-  setBlocks: React.Dispatch<React.SetStateAction<T[]>>;
-  isPreview: boolean;
-  isActive: boolean;
-  drag: () => void;
-  onDelete: () => void;
-}) => {
-  const dragFn = !isPreview ? drag : undefined;
-
-  return (
-    <BlockCard isActive={isActive}>
-      <BlockShell isPreview={isPreview} isActive={isActive} dragFn={dragFn} onDelete={onDelete} confirmTitle="Delete title?">
-        <TitleBlock
-          isPreview={isPreview}
-          title={item.text}
-          style={item.style}
-          onChangeTitle={(t) => updateTitleText(setBlocks, item.id, t)}
-          onChangeStyle={(patch) => patchTitleStyle(setBlocks, item.id, patch)}
-        />
-      </BlockShell>
-    </BlockCard>
-  );
-};
-
-/* ===================== BASE EDITOR ===================== */
 
 type Props<TItem extends BaseItem> = {
   blocks: TItem[];
   setBlocks: React.Dispatch<React.SetStateAction<TItem[]>>;
 
-  isPreview: boolean;
-  setIsPreview: React.Dispatch<React.SetStateAction<boolean>>;
-
   readOnly?: boolean;
-
   showAddMenu: boolean;
   setShowAddMenu: React.Dispatch<React.SetStateAction<boolean>>;
 
-  showFinishModal: boolean;
-  setShowFinishModal: React.Dispatch<React.SetStateAction<boolean>>;
 
-  renderItem: (args: { item: TItem; drag: () => void; isActive: boolean; isPreview: boolean }) => React.ReactElement;
+  renderItem: (args: {
+    item: TItem;
+    drag: () => void;
+    isActive: boolean;
+    isPreview: boolean;
+  }) => React.ReactElement;
+
   renderAddMenu: (close: () => void) => React.ReactElement;
 
   emptyText?: string;
@@ -123,92 +43,59 @@ type Props<TItem extends BaseItem> = {
   onFinish?: (action: EditorFinishAction) => void;
 };
 
+
+
 export default function BaseEditor<TItem extends BaseItem>({
   blocks,
   setBlocks,
-  isPreview,
-  setIsPreview,
-  readOnly = false, // 👈 זה
+  readOnly = false,
+
   showAddMenu,
   setShowAddMenu,
-  showFinishModal,
-  setShowFinishModal,
+
   renderItem,
   renderAddMenu,
-  emptyText = 'Start building your page',
+  emptyText = "Start building your page",
   onFinish,
 }: Props<TItem>) {
-  const [publishOpen, setPublishOpen] = React.useState(false);
-  const [shareOpen, setShareOpen] = React.useState(false);
-  const [shareValue, setShareValue] = React.useState<string | null>(null);
+
+const vm = useBaseEditorViewModel<TItem>({
+  onFinish,
+  setBlocks,
+  onCopySuccess: () => {
+    Alert.alert("Copied", "Copied to clipboard");
+  },
+});
+
 
   const keyboardOffset = Platform.select({ ios: 90, android: 0, default: 0 });
-
-  const reorderBlocks = (newBlocks: TItem[]) => setBlocks(newBlocks);
-
-  const publishViaLink = () => {
-    const link = 'https://webii.app/demo/' + Date.now();
-    setPublishOpen(false);
-    setShareValue(link);
-    setShareOpen(true);
-  };
-
-  const publishViaQR = () => {
-    const qr = 'WEBII-QR-DEMO:' + Date.now();
-    setPublishOpen(false);
-    setShareValue(qr);
-    setShareOpen(true);
-  };
-
- const confirmPublish = () => {
-  setShareOpen(false);
-  setShareValue(null);
-
-  if (onFinish) {
-    onFinish('publish');
-  }
-};
-
-
-
-  const onCopy = async () => {
-    if (!shareValue) return;
-    await Clipboard.setStringAsync(shareValue);
-    Alert.alert('Copied', 'Copied to clipboard');
-  };
-
-  const closeShare = () => {
-    setShareOpen(false);
-    setShareValue(null);
-  };
-
- const handleFinish = (action: EditorFinishAction) => {
-  setShowFinishModal(false);
-  onFinish?.(action);
-};
 
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={keyboardOffset}
     >
       <View style={styles.container}>
-        {/* HEADER */}
+        {/* ---------------- HEADER ---------------- */}
         <View style={styles.header}>
           <Text style={styles.logoText}>
             <Text style={styles.web}>WEB</Text>
             <Text style={styles.ii}>II</Text>
           </Text>
 
-          {!isPreview && (
-            <TouchableOpacity style={styles.addTopButton} onPress={() => setShowAddMenu(true)} activeOpacity={0.9}>
+          {vm.mode === "edit"  && (
+            <TouchableOpacity
+              style={styles.addTopButton}
+              onPress={() =>setShowAddMenu(true)}
+              activeOpacity={0.9}
+            >
               <Text style={styles.addTopButtonText}>+ Add block</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* CANVAS */}
+        {/* ---------------- CANVAS ---------------- */}
         {blocks.length === 0 ? (
           <View style={[styles.canvas, styles.canvasContent]}>
             <View style={styles.emptyState}>
@@ -221,34 +108,43 @@ export default function BaseEditor<TItem extends BaseItem>({
               <DraggableFlatList<TItem>
                 data={blocks}
                 keyExtractor={(item) => item.id}
-                onDragEnd={({ data }) => reorderBlocks(data)}
+                onDragEnd={({ data }) => vm.reorderBlocks(data)}
                 activationDistance={8}
-                scrollEnabled={true}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.canvasContent}
-                renderItem={({ item, drag, isActive }: RenderItemParams<TItem>) => renderItem({ item, drag, isActive, isPreview })}
+                renderItem={({ item, drag, isActive }: RenderItemParams<TItem>) =>
+                  renderItem({
+                    item,
+                    drag,
+                    isActive,
+                    isPreview: vm.mode === "preview",
+                  })
+                }
               />
             </View>
           </View>
         )}
 
-        {/* BOTTOM BAR */}
+        {/* ---------------- BOTTOM BAR ---------------- */}
         {!readOnly && (
           <View style={styles.bottomBar}>
             <TouchableOpacity
-              style={[styles.secondaryBtn, isPreview && styles.secondaryBtnActive]}
-              onPress={() => setIsPreview((p) => !p)}
+              style={[
+                styles.secondaryBtn,
+                vm.mode === "preview" && styles.secondaryBtnActive,
+              ]}
+              onPress={vm.togglePreview}
               activeOpacity={0.9}
             >
               <Text style={styles.secondaryBtnText}>
-                {isPreview ? 'Back to Edit' : 'Preview'}
+                {vm.mode === "preview" ? "Back to Edit" : "Preview"}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.primaryBtn}
-              onPress={() => setShowFinishModal(true)}
+              onPress={vm.openFinish}
               activeOpacity={0.9}
             >
               <Text style={styles.primaryBtnText}>Finish</Text>
@@ -256,16 +152,22 @@ export default function BaseEditor<TItem extends BaseItem>({
           </View>
         )}
 
-
-        {/* ADD BLOCK MODAL */}
+        {/* ---------------- ADD BLOCK MODAL ---------------- */}
         <Modal transparent animationType="fade" visible={showAddMenu}>
-          <TouchableOpacity style={styles.modalOverlay} onPress={() => setShowAddMenu(false)} activeOpacity={1}>
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            onPress={() =>setShowAddMenu(false)}
+            activeOpacity={1}
+          >
             <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
               keyboardVerticalOffset={keyboardOffset}
-              style={{ width: '100%' }}
+              style={{ width: "100%" }}
             >
-              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+              >
                 <View style={styles.modalBox}>
                   <Text style={styles.modalTitle}>Add a block</Text>
                   {renderAddMenu(() => setShowAddMenu(false))}
@@ -275,27 +177,38 @@ export default function BaseEditor<TItem extends BaseItem>({
           </TouchableOpacity>
         </Modal>
 
-        {/* FINISH MODAL */}
-        <Modal transparent animationType="fade" visible={showFinishModal}>
-          <TouchableOpacity style={styles.modalOverlay} onPress={() => setShowFinishModal(false)} activeOpacity={1}>
+        {/* ---------------- FINISH MODAL ---------------- */}
+        <Modal transparent animationType="fade" visible={vm.showFinishModal}>
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            onPress={() => vm.closeFinish()}
+            activeOpacity={1}
+          >
             <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
               keyboardVerticalOffset={keyboardOffset}
-              style={{ width: '100%' }}
+              style={{ width: "100%" }}
             >
-              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+              >
                 <View style={styles.modalBox}>
                   <Text style={styles.modalTitle}>What would you like to do?</Text>
 
-                  <TouchableOpacity style={styles.modalItem} onPress={() => handleFinish('draft')}>
+                  <TouchableOpacity
+                    style={styles.modalItem}
+                    onPress={() => vm.handleFinish("draft")}
+                  >
                     <Text style={styles.modalItemText}>Save as Draft</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={styles.modalItem}
                     onPress={() => {
-                      setShowFinishModal(false);
-                      setPublishOpen(true);
+                      vm.closeFinish();
+                      vm.openPublishChoices()
+
                     }}
                   >
                     <Text style={styles.modalItemText}>Publish</Text>
@@ -306,28 +219,45 @@ export default function BaseEditor<TItem extends BaseItem>({
           </TouchableOpacity>
         </Modal>
 
+        {/* ---------------- PUBLISH + SHARE FLOW ---------------- */}
         <PublishFlow
-          publishVisible={publishOpen}
-          shareVisible={shareOpen}
-          shareValue={shareValue}
-          onClosePublish={() => setPublishOpen(false)}
-          onPublishViaLink={publishViaLink}
-          onPublishViaQR={publishViaQR}
-          onCopy={onCopy}
-          onShare={() => shareValue && Share.share({ message: shareValue })}
-          onConfirm={confirmPublish}
-          onCloseShare={closeShare}
+          publishVisible={vm.publishOpen}
+          shareVisible={vm.shareOpen}
+          shareValue={vm.shareValue}
+          onClosePublish={() => vm.closePublishChoices()}
+          onPublishViaLink={vm.publishViaLink}
+          onPublishViaQR={vm.publishViaQR}
+          onCopy={vm.onCopy}
+          onShare={vm.onShare}
+          onConfirm={vm.confirmPublish}
+          onCloseShare={vm.closeShare}
         />
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-/* ===================== Shared UI: BlockCard & BlockShell ===================== */
+/* ===========================
+      BLOCK CARD
+=========================== */
 
-export function BlockCard({ isActive, children }: { isActive: boolean; children: React.ReactNode }) {
-  return <View style={[styles.blockCard, isActive ? { opacity: 0.85 } : null]}>{children}</View>;
+export function BlockCard({
+  isActive,
+  children,
+}: {
+  isActive: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={[styles.blockCard, isActive ? { opacity: 0.85 } : null]}>
+      {children}
+    </View>
+  );
 }
+
+/* ===========================
+      BLOCK SHELL
+=========================== */
 
 export function BlockShell({
   isPreview,
@@ -335,8 +265,8 @@ export function BlockShell({
   dragFn,
   onDelete,
   confirmDelete = true,
-  confirmTitle = 'Delete block?',
-  confirmMessage = 'This cannot be undone.',
+  confirmTitle = "Delete block?",
+  confirmMessage = "This cannot be undone.",
   children,
 }: {
   isPreview: boolean;
@@ -355,8 +285,8 @@ export function BlockShell({
     }
 
     Alert.alert(confirmTitle, confirmMessage, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: onDelete },
     ]);
   };
 
@@ -364,11 +294,20 @@ export function BlockShell({
     <View style={isActive ? { opacity: 0.85 } : null}>
       {!isPreview && (
         <View style={styles.rowBetween}>
-          <TouchableOpacity onLongPress={dragFn} delayLongPress={120} style={styles.dragHandle} activeOpacity={0.9}>
+          <TouchableOpacity
+            onLongPress={dragFn}
+            delayLongPress={120}
+            style={styles.dragHandle}
+            activeOpacity={0.9}
+          >
             <Text style={styles.dragHandleText}>≡</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={handleDelete} activeOpacity={0.85} style={styles.qDeleteBtn}>
+          <TouchableOpacity
+            onPress={handleDelete}
+            activeOpacity={0.85}
+            style={styles.qDeleteBtn}
+          >
             <Text style={styles.qDeleteText}>🗑️</Text>
           </TouchableOpacity>
         </View>
@@ -379,12 +318,12 @@ export function BlockShell({
   );
 }
 
-/* ===================== STYLES ===================== */
+
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFEFFF',
+    backgroundColor: "#FFEFFF",
     paddingTop: 28,
   },
 
@@ -392,36 +331,36 @@ export const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 10,
     paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   logoText: {
     fontSize: 35,
-    fontWeight: '800',
+    fontWeight: "800",
     marginBottom: 12,
-    textAlign: 'center',
+    textAlign: "center",
     transform: [{ translateY: -20 }],
-    textShadowColor: 'rgba(0,0,0,0.2)',
+    textShadowColor: "rgba(0,0,0,0.2)",
     textShadowOffset: { width: 3, height: 3 },
     textShadowRadius: 3,
   },
 
-  web: { color: '#FFD84D' },
-  ii: { color: '#7B2EFF' },
+  web: { color: "#FFD84D" },
+  ii: { color: "#7B2EFF" },
 
   addTopButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
-    borderColor: '#7B2EFF',
+    borderColor: "#7B2EFF",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 18,
     marginTop: -10,
   },
   addTopButtonText: {
-    color: '#7B2EFF',
-    fontWeight: '800',
+    color: "#7B2EFF",
+    fontWeight: "800",
   },
 
   canvas: {
@@ -435,132 +374,132 @@ export const styles = StyleSheet.create({
 
   emptyState: {
     marginTop: 80,
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptyText: {
-    color: '#777',
+    color: "#777",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 
   bottomBar: {
-    position: 'absolute',
+    position: "absolute",
     left: 16,
     right: 16,
     bottom: 18,
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
   },
 
   secondaryBtn: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
-    borderColor: '#7B2EFF',
+    borderColor: "#7B2EFF",
     borderRadius: 18,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   secondaryBtnActive: {
-    backgroundColor: '#F3ECFF',
+    backgroundColor: "#F3ECFF",
   },
   secondaryBtnText: {
-    color: '#7B2EFF',
-    fontWeight: '900',
+    color: "#7B2EFF",
+    fontWeight: "900",
   },
 
   primaryBtn: {
     flex: 1,
-    backgroundColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
     borderRadius: 18,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   primaryBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
+    color: "#FFFFFF",
+    fontWeight: "900",
   },
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "center",
     padding: 20,
   },
   modalBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
   modalTitle: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: "900",
     marginBottom: 10,
-    textAlign: 'center',
+    textAlign: "center",
   },
   modalItem: {
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: "#FAFAFA",
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     marginTop: 10,
   },
   modalItemText: {
-    fontWeight: '800',
-    color: '#333',
-    textAlign: 'center',
+    fontWeight: "800",
+    color: "#333",
+    textAlign: "center",
   },
 
   board: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 22,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
 
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 10,
   },
   dragHandle: {
     width: 38,
     height: 34,
     borderRadius: 12,
-    backgroundColor: '#F6F6F6',
+    backgroundColor: "#F6F6F6",
     borderWidth: 1,
-    borderColor: '#E6E6E6',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#E6E6E6",
+    alignItems: "center",
+    justifyContent: "center",
   },
   dragHandleText: {
     fontSize: 18,
-    fontWeight: '900',
-    color: '#777',
+    fontWeight: "900",
+    color: "#777",
   },
   qDeleteBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#FFF3F3',
+    backgroundColor: "#FFF3F3",
     borderWidth: 1,
-    borderColor: '#ffd6d6',
+    borderColor: "#ffd6d6",
   },
   qDeleteText: {
     fontSize: 14,
   },
   blockCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
   blockCardBorderless: {
     borderWidth: 0,

@@ -1,4 +1,3 @@
-// editorTypes.ts
 export type TextAlign = 'left' | 'center' | 'right';
 
 export type BlockStyle = {
@@ -10,12 +9,12 @@ export type BlockStyle = {
 
   // card
   borderOn: boolean;
-  backgroundColor: string;      
+  backgroundColor: string;
   borderRadius: number;
 
   // inputs/options
-  backColor: string;           
-  optionBackColor: string;      
+  backColor: string;
+  optionBackColor: string;
 };
 
 export const defaultBlockStyle = (): BlockStyle => ({
@@ -31,3 +30,17 @@ export const defaultBlockStyle = (): BlockStyle => ({
   backColor: '#FAFAFA',
   optionBackColor: '#FAFAFA',
 });
+
+// minimal block structure used by BaseEditor
+export type BaseItem = {
+  id: string;
+  type: string;
+};
+
+// Title block used by renderTitleBlock
+export type TitleBlockItem = BaseItem & {
+  type: 'title';
+  text: string;
+  style: BlockStyle;
+};
+export type EditorFinishAction = 'draft' | 'publish';

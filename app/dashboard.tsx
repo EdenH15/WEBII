@@ -1,119 +1,119 @@
+import { useDashboardViewModel } from '@/viewModels/dashboardViewModel';
 import { useRouter } from 'expo-router';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { auth } from '../services/firebase';
-import { loadPagesForUser } from '../services/pagesService';
 
+export const options = {
+  headerShown: false,
+};
 
 export default function DashboardScreen() {
-const router = useRouter();
-const [pages, setPages] = React.useState<any[]>([]);
-const [loading, setLoading] = React.useState(true);
+  const router = useRouter();
 
-React.useEffect(() => {
-  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+  const vm = useDashboardViewModel(
+    () => router.replace('/'),
+    (path) => router.push(path as any)
+  );
 
-    console.log('AUTH user uid =', user?.uid ?? 'NONE');
+  if (vm.loading) {
+    return (
+      <View style={styles.container}>
+        <Text style={{ textAlign: 'center', marginTop: 100 }}>Loading…</Text>
+      </View>
+    );
+  }
 
-    setLoading(true);
-    if (!user) {
-      setPages([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const userPages = await loadPagesForUser(user.uid);
-      
-      console.log('Loaded pages count =', userPages.length);
-      console.log('Loaded pages userIds =', userPages.map(p => p.userId));
-
-      setPages(userPages);
-    } catch (e) {
-      setPages([]);
-    } finally {
-      setLoading(false);
-    }
-  });
-
-  return () => unsubscribe();
-}, []);
-
-
-const drafts = useMemo(
-  () => pages.filter((p) => p.status === 'draft'),
-  [pages]
-);
-
-const published = useMemo(
-  () => pages.filter((p) => p.status === 'published'),
-  [pages]
-);
-
-
-  const goCreateNew = () => {
-    router.push('/create-page/type');
-  };
-
-  const goDrafts = () => {
-    router.push('/drafts');
-  };
-
-  const goPublished = () => {
-    router.push('/published');
-  };
-
-return (
-  <View style={styles.container}>
-
-   <TouchableOpacity
-  onPress={async () => {
-    try {
-      await signOut(auth);
-    } finally {
-      router.replace('/');
-    }
-  }}
-  activeOpacity={0.8}
-  style={styles.logoutBtn}
->
-  <Text style={styles.logoutText}>Logout</Text>
-</TouchableOpacity>
-
-
-    <Text style={styles.logoText}>
-      <Text style={styles.web}>WEB</Text>
-      <Text style={styles.ii}>II</Text>
-    </Text>
-
-    <Text style={styles.title}>Your Dashboard</Text>
-    <Text style={styles.subtitle}>All your pages in one place</Text>
-
-    <TouchableOpacity style={styles.primaryButton} onPress={goCreateNew} activeOpacity={0.9}>
-      <Text style={styles.primaryButtonText}>+ Create new page</Text>
-    </TouchableOpacity>
-
-    <View style={{ marginTop: 16, gap: 12 }}>
-      <TouchableOpacity style={styles.folderCard} onPress={goDrafts} activeOpacity={0.9}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.folderTitle}>Drafts</Text>
-          <Text style={styles.folderCount}>{drafts.length}</Text>
-        </View>
-        <Text style={styles.folderSub}>Your unfinished pages</Text>
+  return (
+    <View style={styles.container}>
+      {/* Logout */}
+      <TouchableOpacity
+        onPress={vm.logout}
+        activeOpacity={0.8}
+        style={styles.logoutBtn}
+      >
+        <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.folderCard} onPress={goPublished} activeOpacity={0.9}>
+      {/* Logo */}
+      <Text style={styles.logoText}>
+        <Text style={styles.web}>WEB</Text>
+        <Text style={styles.ii}>II</Text>
+      </Text>
+
+      <Text style={styles.title}>Your Dashboard</Text>
+      <Text style={styles.subtitle}>All your pages in one place</Text>
+
+      {vm.role === 'creator' && (
+        <Text style={{ textAlign: 'center', marginBottom: 12 }}>
+          Pages loaded: {vm.pages.length}
+        </Text>
+      )}
+
+      {/* Creator: create new */}
+      {vm.role === 'creator' && (
+        <TouchableOpacity style={styles.primaryButton} onPress={vm.goCreateNew}>
+          <Text style={styles.primaryButtonText}>+ Create new page</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Drafts */}
+      {vm.role === 'creator' && (
+        <View style={{ marginTop: 16 }}>
+          <TouchableOpacity
+            style={styles.folderCard}
+            onPress={vm.goDrafts}
+            activeOpacity={0.9}
+          >
+            <View style={styles.rowBetween}>
+              <Text style={styles.folderTitle}>Drafts</Text>
+              <Text style={styles.folderCount}>{vm.safeDrafts.length}</Text>
+            </View>
+            <Text style={styles.folderSub}>Your unfinished pages</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Published */}
+      <TouchableOpacity
+        style={styles.folderCard}
+        onPress={vm.goPublished}
+        activeOpacity={0.9}
+      >
         <View style={styles.rowBetween}>
           <Text style={styles.folderTitle}>Published</Text>
-          <Text style={styles.folderCount}>{published.length}</Text>
+          <Text style={styles.folderCount}>{vm.safePublished.length}</Text>
         </View>
         <Text style={styles.folderSub}>Pages that are live</Text>
       </TouchableOpacity>
-    </View>
-  </View>
-);
 
+      {/* Team section */}
+      {vm.role === 'creator' && (
+        <>
+          <TouchableOpacity style={styles.teamToggle} onPress={vm.toggleTeam}>
+            <Text style={styles.teamToggleText}>
+              Team Access {vm.teamOpen ? '▾' : '▸'}
+            </Text>
+          </TouchableOpacity>
+
+          {vm.teamOpen && vm.inviteCode && (
+            <View style={styles.teamBox}>
+              <Text style={styles.teamHint}>
+                Share this code with your team members
+              </Text>
+
+              <View style={styles.codeRow}>
+                <Text style={styles.codeText}>{vm.inviteCode}</Text>
+
+                <TouchableOpacity onPress={vm.copyInvite}>
+                  <Text style={styles.copyText}>Copy</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+        </>
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -159,6 +159,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.85)',
     borderWidth: 1,
     borderColor: 'rgba(123,46,255,0.18)',
+    marginBottom: 12,
   },
   folderTitle: { fontSize: 18, fontWeight: '800' },
   folderSub: { marginTop: 6, color: '#555' },
@@ -171,18 +172,7 @@ const styles = StyleSheet.create({
     color: '#4B1DB3',
   },
 
-  emptyHintBox: {
-    marginTop: 18,
-    padding: 18,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.25)',
-    backgroundColor: 'rgba(255,255,255,0.6)',
-  },
-  emptyTitle: { fontSize: 16, fontWeight: '800', marginBottom: 6 },
-  emptyText: { color: '#444' },
-
-    logoutBtn: {
+  logoutBtn: {
     position: 'absolute',
     top: 16,
     right: 16,
@@ -197,5 +187,41 @@ const styles = StyleSheet.create({
     color: '#7B2EFF',
     fontWeight: '800',
     fontSize: 13,
+  },
+
+  teamToggle: {
+    marginTop: 12,
+    paddingVertical: 10,
+  },
+  teamToggleText: {
+    fontWeight: '800',
+    color: '#4B1DB3',
+  },
+  teamBox: {
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(123,46,255,0.2)',
+    marginBottom: 8,
+  },
+  teamHint: {
+    fontSize: 13,
+    color: '#555',
+    marginBottom: 8,
+  },
+  codeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  codeText: {
+    fontWeight: '900',
+    letterSpacing: 1,
+    fontSize: 16,
+  },
+  copyText: {
+    fontWeight: '800',
+    color: '#7B2EFF',
   },
 });

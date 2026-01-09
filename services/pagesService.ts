@@ -84,7 +84,6 @@ export async function renamePage(pageId: string, newTitle: string) {
 }
 
 export async function duplicatePage(page: Page): Promise<Page> {
-  // נותנים לפיירבייס לייצר ID תקין
   const ref = doc(collection(db, 'pages'));
 
   const newPage: Page = {

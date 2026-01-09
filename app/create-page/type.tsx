@@ -12,8 +12,6 @@ export default function PageTypeScreen() {
 
   const confirm = () => {
     if (!selected) return;
-
-    // שלב הבא אצלכן יהיה Choose Template (ניצור מסך placeholder עוד רגע)
     router.push({ pathname: '/create-page/template', params: { type: selected } });
   };
 

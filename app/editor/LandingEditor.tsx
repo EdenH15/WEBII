@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Alert, Text, TouchableOpacity } from 'react-native';
 
 import { getAllowedBlocks, TemplateId } from '../data/templates';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
@@ -10,16 +10,15 @@ import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import TitleBlock from './blocks/TitleBlock';
 
 import { useRouter } from 'expo-router';
-import { Alert } from 'react-native';
 import { auth } from '../../services/firebase';
 import { Page, savePage } from '../../services/pagesService';
 import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
 
 
-/* ---------- Types ---------- */
+/*Types*/
 
-type LandingBlock =
+export type LandingBlock =
   | { id: string; type: 'title'; text: string; style: BlockStyle }
   | { id: string; type: 'content'; text: string; style: BlockStyle }
   | {
@@ -39,7 +38,8 @@ type LandingBlock =
       links: LinkItem[];
     };
 
-    export default function LandingEditor({
+
+export default function LandingEditor({
   page,
   templateId,
   startPreview = false,
@@ -54,47 +54,57 @@ type LandingBlock =
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  // BLOCKS
   const [blocks, setBlocks] = useState<LandingBlock[]>([]);
-  React.useEffect(() => {
-  if (page?.blocks && Array.isArray(page.blocks)) {
-    setBlocks(page.blocks as LandingBlock[]);
-  }
-}, [page]);
-
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [showFinishModal, setShowFinishModal] = useState(false);
-  const [isPreview, setIsPreview] = useState(startPreview);
-  const effectivePreview = isPreview || readOnly;
+
+  React.useEffect(() => {
+    if (page?.blocks && Array.isArray(page.blocks)) {
+      setBlocks(page.blocks as LandingBlock[]);
+    }
+  }, [page]);
+
+
   const router = useRouter();
 
-const onFinish = async (action: 'draft' | 'publish') => {
-  const userId = auth.currentUser?.uid;
-  if (!userId) {
-    Alert.alert('Error', 'User not logged in');
-    return;
-  }
 
-  const id =
-    page?.id ??
-    (globalThis.crypto?.randomUUID?.() ??
-      Math.random().toString(36).slice(2));
+  /* ---------------- SAVE FINISH ---------------- */
 
-  const pageToSave: Page = {
-    id,
-    userId,
-    title: page?.title ?? pageTitle,
-    type: 'landing',
-    status: action === 'publish' ? 'published' : 'draft',
-    templateId: page?.templateId ?? templateId,
-    blocks,
-    createdAt: page?.createdAt,
+  const onFinish = async (action: 'draft' | 'publish') => {
+    const userId = auth.currentUser?.uid;
+    if (!userId) {
+      Alert.alert('Error', 'User not logged in');
+      return;
+    }
+
+    const id =
+      page?.id ??
+      (globalThis.crypto?.randomUUID?.() ??
+        Math.random().toString(36).slice(2));
+
+    const pageTitle =
+      blocks.find((b) => b.type === 'title')?.text?.trim() ||
+      'Untitled Landing';
+
+    const pageToSave: Page = {
+      id,
+      userId,
+      title: page?.title ?? pageTitle,
+      type: 'landing',
+      status: action === 'publish' ? 'published' : 'draft',
+      templateId: page?.templateId ?? templateId,
+      blocks,
+      createdAt: page?.createdAt,
+    };
+
+    await savePage(pageToSave);
+    router.replace('/dashboard');
   };
 
-  await savePage(pageToSave);
-  router.replace('/dashboard');
-};
 
-  /* ---------- Add blocks ---------- */
+  /* ---------------- ADD BLOCKS ---------------- */
+
+  const closeAddMenu = () => {};
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -120,26 +130,27 @@ const onFinish = async (action: 'draft' | 'publish') => {
       },
     ]);
     setShowAddMenu(false);
+
   };
 
   const addMediaBlock = () => {
-  setBlocks(prev => [
-    ...prev,
-    {
-      id: Date.now().toString(),
-      type: 'media',
-      kind: 'image',
-      uri: null,
-      width: 260,
-      height: 180,
-      shape: 'rect',
-      x: 0,
-      y: 0,
-    },
-  ]);
-  setShowAddMenu(false);
-};
+    setBlocks(prev => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        type: 'media',
+        kind: 'image',
+        uri: null,
+        width: 260,
+        height: 180,
+        shape: 'rect',
+        x: 0,
+        y: 0,
+      },
+    ]);
+    setShowAddMenu(false);
 
+  };
 
   const addLinksBlock = () => {
     setBlocks((prev) => [
@@ -151,13 +162,15 @@ const onFinish = async (action: 'draft' | 'publish') => {
       },
     ]);
     setShowAddMenu(false);
+
   };
 
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /* ---------- Add menu ---------- */
+
+  /* ---------------- ADD MENU UI ---------------- */
 
   const renderAddMenu = () => (
     <>
@@ -187,59 +200,109 @@ const onFinish = async (action: 'draft' | 'publish') => {
     </>
   );
 
-  /* ---------- Render item ---------- */
+
+  /* ---------------- RENDER ITEM ---------------- */
 
   const renderItem = ({
     item,
     drag,
     isActive,
-    isPreview: preview,
+    isPreview,
   }: {
     item: LandingBlock;
     drag: () => void;
     isActive: boolean;
     isPreview: boolean;
   }) => {
-    /* ===== PREVIEW ===== */
 
-    if (preview) {
+    // PREVIEW MODE
+    if (isPreview) {
       if (item.type === 'title') {
-        return <TitleBlock isPreview title={item.text} style={item.style} onChangeTitle={() => {}} onChangeStyle={() => {}} />;
+        return (
+          <TitleBlock
+            isPreview
+            title={item.text}
+            style={item.style}
+            onChangeTitle={() => {}}
+            onChangeStyle={() => {}}
+          />
+        );
       }
 
       if (item.type === 'content') {
-        return <ContentBlock isPreview content={item.text} style={item.style} onChangeContent={() => {}} onChangeStyle={() => {}} />;
+        return (
+          <ContentBlock
+            isPreview
+            content={item.text}
+            style={item.style}
+            onChangeContent={() => {}}
+            onChangeStyle={() => {}}
+          />
+        );
       }
 
       if (item.type === 'media') {
-        return <MediaBlock isPreview kind={item.kind} uri={item.uri} width={item.width} height={item.height} shape={item.shape} x={item.x}
-  y={item.y} onChangeMedia={() => {}} />;
+        return (
+          <MediaBlock
+            isPreview
+            kind={item.kind}
+            uri={item.uri}
+            width={item.width}
+            height={item.height}
+            shape={item.shape}
+            x={item.x}
+            y={item.y}
+            onChangeMedia={() => {}}
+          />
+        );
       }
 
       if (item.type === 'links') {
-        return <LinksBlock isPreview links={item.links} onChange={() => {}} />;
+        return (
+          <LinksBlock
+            isPreview
+            links={item.links}
+            onChange={() => {}}
+          />
+        );
       }
 
       return null;
     }
 
-    /* ===== EDIT ===== */
-
+    // EDIT MODE
     const dragFn = drag;
 
     if (item.type === 'title') {
       return (
         <BlockCard isActive={isActive}>
-          <BlockShell isPreview={false} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
+          <BlockShell
+            isPreview={false}
+            isActive={isActive}
+            dragFn={dragFn}
+            onDelete={() => deleteBlock(item.id)}
+          >
             <TitleBlock
               isPreview={false}
               title={item.text}
               style={item.style}
               onChangeTitle={(text) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'title' ? { ...b, text } : b)))
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'title'
+                      ? { ...b, text }
+                      : b
+                  )
+                )
               }
               onChangeStyle={(style) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'title' ? { ...b, style: { ...b.style, ...style } } : b)))
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'title'
+                      ? { ...b, style: { ...b.style, ...style } }
+                      : b
+                  )
+                )
               }
             />
           </BlockShell>
@@ -250,16 +313,33 @@ const onFinish = async (action: 'draft' | 'publish') => {
     if (item.type === 'content') {
       return (
         <BlockCard isActive={isActive}>
-          <BlockShell isPreview={false} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
+          <BlockShell
+            isPreview={false}
+            isActive={isActive}
+            dragFn={dragFn}
+            onDelete={() => deleteBlock(item.id)}
+          >
             <ContentBlock
               isPreview={false}
               content={item.text}
               style={item.style}
               onChangeContent={(text) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'content' ? { ...b, text } : b)))
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'content'
+                      ? { ...b, text }
+                      : b
+                  )
+                )
               }
               onChangeStyle={(style) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'content' ? { ...b, style: { ...b.style, ...style } } : b)))
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'content'
+                      ? { ...b, style: { ...b.style, ...style } }
+                      : b
+                  )
+                )
               }
             />
           </BlockShell>
@@ -270,27 +350,31 @@ const onFinish = async (action: 'draft' | 'publish') => {
     if (item.type === 'media') {
       return (
         <BlockCard isActive={isActive}>
-          <BlockShell isPreview={false} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
-          <MediaBlock
-  isPreview={false}
-  kind={item.kind}
-  uri={item.uri}
-  width={item.width}
-  height={item.height}
-  shape={item.shape}
-  x={item.x}
-  y={item.y}
-  onChangeMedia={(patch) =>
-    setBlocks(prev =>
-      prev.map(b =>
-        b.id === item.id && b.type === 'media'
-          ? { ...b, ...patch }
-          : b
-      )
-    )
-  }
-/>
-
+          <BlockShell
+            isPreview={false}
+            isActive={isActive}
+            dragFn={dragFn}
+            onDelete={() => deleteBlock(item.id)}
+          >
+            <MediaBlock
+              isPreview={false}
+              kind={item.kind}
+              uri={item.uri}
+              width={item.width}
+              height={item.height}
+              shape={item.shape}
+              x={item.x}
+              y={item.y}
+              onChangeMedia={(patch) =>
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'media'
+                      ? { ...b, ...patch }
+                      : b
+                  )
+                )
+              }
+            />
           </BlockShell>
         </BlockCard>
       );
@@ -299,12 +383,23 @@ const onFinish = async (action: 'draft' | 'publish') => {
     if (item.type === 'links') {
       return (
         <BlockCard isActive={isActive}>
-          <BlockShell isPreview={false} isActive={isActive} dragFn={dragFn} onDelete={() => deleteBlock(item.id)}>
+          <BlockShell
+            isPreview={false}
+            isActive={isActive}
+            dragFn={dragFn}
+            onDelete={() => deleteBlock(item.id)}
+          >
             <LinksBlock
               isPreview={false}
               links={item.links}
               onChange={(links) =>
-                setBlocks((prev) => prev.map((b) => (b.id === item.id && b.type === 'links' ? { ...b, links } : b)))
+                setBlocks((prev) =>
+                  prev.map((b) =>
+                    b.id === item.id && b.type === 'links'
+                      ? { ...b, links }
+                      : b
+                  )
+                )
               }
             />
           </BlockShell>
@@ -315,24 +410,20 @@ const onFinish = async (action: 'draft' | 'publish') => {
     return null;
   };
 
-  const pageTitle = blocks.find((b) => b.type === 'title')?.text?.trim() || 'Untitled Landing';
+
+  /* ---------------- RENDER MAIN ---------------- */
 
   return (
-   <BaseEditor<LandingBlock>
-    blocks={blocks}
-    setBlocks={setBlocks}
-    isPreview={effectivePreview}
-    setIsPreview={readOnly ? (() => {}) as any : setIsPreview}
-    readOnly={readOnly}  
-    showAddMenu={showAddMenu}
-    setShowAddMenu={setShowAddMenu}
-    showFinishModal={showFinishModal}
-    setShowFinishModal={setShowFinishModal}
-    renderItem={renderItem as any}
-    renderAddMenu={renderAddMenu}
-    emptyText="Start building your page"
-    onFinish={onFinish}
-  />
-
+    <BaseEditor<LandingBlock>
+      blocks={blocks}
+      setBlocks={setBlocks}
+      readOnly={readOnly}
+      showAddMenu={showAddMenu}
+      setShowAddMenu={setShowAddMenu}
+      renderItem={renderItem as any}
+      renderAddMenu={renderAddMenu}
+      emptyText="Start building your page"
+      onFinish={onFinish}
+    />
   );
 }

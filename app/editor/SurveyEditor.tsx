@@ -18,7 +18,7 @@ import type { BlockStyle } from './editorTypes';
 import { defaultBlockStyle } from './editorTypes';
 
 
-/* ---------- Types ---------- */
+/*Types*/
 
 type QuestionKind =
   | 'yes_no'
@@ -117,7 +117,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
 
 
 
-  /* ---------- Add blocks ---------- */
+  /*Add blocks*/
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -205,7 +205,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /* ---------- Add menu ---------- */
+  /*Add menu*/
 
   const renderAddMenu = () => (
     <>
@@ -259,7 +259,7 @@ const onFinish = async (action: 'draft' | 'publish') => {
     </>
   );
 
-  /* ---------- Render item ---------- */
+  /*Render item*/
 
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     const dragFn = !isPreview ? drag : undefined;
@@ -365,7 +365,6 @@ const onFinish = async (action: 'draft' | 'publish') => {
 
 if (item.type === 'media') {
   if (isPreview) {
-    // 🔑 Preview = רק המדיה, בלי BlockCard
     return (
       <MediaBlock
         isPreview={true}
@@ -528,22 +527,17 @@ if (item.type === 'media') {
     return null;
   };
 
-  return (
-   <BaseEditor<Block>
-    blocks={blocks}
-    setBlocks={setBlocks}
-    isPreview={effectivePreview}
-    setIsPreview={readOnly ? (() => {}) as any : setIsPreview}
-    readOnly={readOnly}
-    showAddMenu={showAddMenu}
-    setShowAddMenu={setShowAddMenu}
-    showFinishModal={showFinishModal}
-    setShowFinishModal={setShowFinishModal}
-    renderItem={renderItem as any}
-    renderAddMenu={renderAddMenu}
-    emptyText="Start building your survey"
-    onFinish={onFinish}
-  />
-
+    return (
+    <BaseEditor<Block>
+      blocks={blocks}
+      setBlocks={setBlocks}
+      readOnly={readOnly}
+      showAddMenu={showAddMenu}
+      setShowAddMenu={setShowAddMenu}
+      renderItem={renderItem as any}
+      renderAddMenu={renderAddMenu}
+      emptyText="Start building your survey"
+      onFinish={onFinish}
+    />
   );
 }
