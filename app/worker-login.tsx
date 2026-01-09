@@ -1,84 +1,51 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { createWorkerSession, findOwnerByInviteCode, signInAsWorker } from '../services/authService';
+import {
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 
-/**
- * WorkerLoginScreen
- * Provides access for team workers using an invite code.
- * Workers authenticate anonymously and get linked to the owner's account.
- */
+import { useWorkerLoginViewModel } from '@/viewModels/workerLoginViewModel';
+
 export default function WorkerLoginScreen() {
   const router = useRouter();
 
-  const [inviteCode, setInviteCode] = React.useState('');
-  const [displayName, setDisplayName] = React.useState('');
-  const [loading, setLoading] = React.useState(false);
-
-  /**
-   * Attempts worker login using:
-   *  1. Invite code validation
-   *  2. Anonymous Firebase authentication
-   *  3. Worker session creation
-   */
-  const onSubmit = async () => {
-    if (!inviteCode || !displayName) {
-      Alert.alert('Missing details', 'Please enter code and name');
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      // Resolve owner by invite code
-      const { ownerId } = await findOwnerByInviteCode(inviteCode.trim().toUpperCase());
-
-      // Anonymous authentication for worker
-      const workerUser = await signInAsWorker();
-
-      // Link worker to owner via worker session
-      await createWorkerSession({
-        workerUid: workerUser.uid,
-        ownerId,
-        displayName,
-      });
-
-      router.replace('/dashboard');
-
-    } catch (e: any) {
-      Alert.alert('Login failed', e.message ?? 'Invalid code');
-    } finally {
-      setLoading(false);
-    }
-  };
+  // ViewModel
+  const vm = useWorkerLoginViewModel(() => {
+    router.replace('/dashboard');
+  });
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Team Access</Text>
-      <Text style={styles.subtitle}>Enter the invite code provided by your manager</Text>
+      <Text style={styles.title}>Worker Login</Text>
 
       <TextInput
         style={styles.input}
         placeholder="Invite code"
         autoCapitalize="characters"
-        value={inviteCode}
-        onChangeText={setInviteCode}
+        placeholderTextColor="#999"
+        value={vm.inviteCode}
+        onChangeText={vm.setInviteCode}
       />
 
       <TextInput
         style={styles.input}
         placeholder="Your name"
-        value={displayName}
-        onChangeText={setDisplayName}
+        placeholderTextColor="#999"
+        value={vm.displayName}
+        onChangeText={vm.setDisplayName}
       />
 
       <TouchableOpacity
-        style={[styles.button, loading && { opacity: 0.6 }]}
-        onPress={onSubmit}
-        disabled={loading}
+        style={[styles.button, vm.loading && { opacity: 0.5 }]}
+        onPress={vm.submit}
+        disabled={vm.loading}
       >
         <Text style={styles.buttonText}>
-          {loading ? 'Joining…' : 'Join'}
+          {vm.loading ? 'Joining…' : 'Join'}
         </Text>
       </TouchableOpacity>
     </View>

@@ -1,9 +1,6 @@
-import * as Google from 'expo-auth-session/providers/google';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import {
-  Alert,
   Animated,
   Image,
   StyleSheet,
@@ -12,97 +9,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { signInSmart, signInWithGoogleCredential } from '../services/authService';
+import { useSignInViewModel } from '../viewModels/signInViewModel';
 
-// Ensures the auth session is properly completed when returning from the browser
-WebBrowser.maybeCompleteAuthSession();
-
-// Sign in screen with email/username + password authentication
 export default function SignInScreen() {
   const router = useRouter();
 
-  /* STATE */
-  const [step, setStep] = useState<'identifier' | 'password'>('identifier');
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-
-  const fade = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
-
-  /* GOOGLE AUTH CONFIG  */
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    scopes: ['profile', 'email'],
+  const vm = useSignInViewModel(() => {
+    router.replace('/dashboard');
   });
 
-  // Handles the result returned from the Google OAuth flow
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const idToken = response.authentication?.idToken;
-      if (!idToken) return;
-
-      handleGoogleLoginSuccess(idToken);
-    }
-  }, [response]);
-
-  // Signs in the user using the Google ID token
-  const handleGoogleLoginSuccess = async (idToken: string) => {
-    try {
-      await signInWithGoogleCredential(idToken);
-      router.replace('/dashboard');
-    } catch (error) {
-      console.error(error);
-      Alert.alert('Sign in failed', 'Unable to connect with Google.');
-    }
-  };
-
-  /*STEP TRANSITION ANIMATION*/
-  useEffect(() => {
-    fade.setValue(0);
-    translateX.setValue(-25);
-
-    Animated.parallel([
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-      Animated.timing(translateX, {
-        toValue: 0,
-        duration: 220,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [step]);
-
-  // Validation for step transitions
-  const canGoNext = useMemo(() => identifier.trim().length > 0, [identifier]);
-  const canSignIn = useMemo(
-    () => identifier.trim().length > 0 && password.length > 0,
-    [identifier, password]
-  );
-
-  /*PRIMARY LOGIN HANDLER*/
-  const handlePrimaryPress = async () => {
-    if (step === 'identifier') {
-      if (!canGoNext) return;
-      setStep('password');
-      return;
-    }
-
-    if (!canSignIn) return;
-
-    try {
-      await signInSmart({ identifier, password });
-      router.replace('/dashboard');
-    } catch {
-      Alert.alert('Sign in failed', 'The username or password is incorrect.');
-      setPassword('');
-      setStep('identifier');
-    }
-  };
-
-  /*UI*/
   return (
     <View style={styles.container}>
       <Text style={styles.logoText}>
@@ -113,24 +28,24 @@ export default function SignInScreen() {
       <Text style={styles.title}>Sign In</Text>
       <Text style={styles.subtitle}>Use your WEBII account</Text>
 
-      <Animated.View style={{ opacity: fade, transform: [{ translateX }] }}>
-        {step === 'identifier' ? (
+      <Animated.View style={{ opacity: vm.fade, transform: [{ translateX: vm.translateX }] }}>
+        {vm.step === 'identifier' ? (
           <TextInput
             placeholder="Email or username"
             placeholderTextColor="#999"
             style={styles.input}
             autoCapitalize="none"
-            value={identifier}
-            onChangeText={setIdentifier}
+            value={vm.identifier}
+            onChangeText={vm.setIdentifier}
           />
         ) : (
           <TextInput
             placeholder="Password"
             placeholderTextColor="#999"
             style={styles.input}
-            value={password}
-            onChangeText={setPassword}
             secureTextEntry
+            value={vm.password}
+            onChangeText={vm.setPassword}
           />
         )}
       </Animated.View>
@@ -138,18 +53,17 @@ export default function SignInScreen() {
       <TouchableOpacity
         style={[
           styles.primaryButton,
-          (step === 'identifier' ? !canGoNext : !canSignIn) &&
-            styles.buttonDisabled,
+          (vm.step === 'identifier' ? !vm.canGoNext : !vm.canSignIn) && styles.buttonDisabled,
         ]}
-        onPress={handlePrimaryPress}
+        onPress={vm.handlePrimaryPress}
       >
         <Text style={styles.primaryButtonText}>
-          {step === 'identifier' ? 'Next' : 'Sign In'}
+          {vm.step === 'identifier' ? 'Next' : 'Sign In'}
         </Text>
       </TouchableOpacity>
 
-      {step === 'password' && (
-        <TouchableOpacity onPress={() => setStep('identifier')}>
+      {vm.step === 'password' && (
+        <TouchableOpacity onPress={() => vm.setStep('identifier')}>
           <Text style={styles.linkCenter}>Back to email</Text>
         </TouchableOpacity>
       )}
@@ -157,15 +71,10 @@ export default function SignInScreen() {
       <TouchableOpacity onPress={() => router.push('/forgot-password')}>
         <Text style={styles.linkCenter}>Forgot password?</Text>
       </TouchableOpacity>
-      <TouchableOpacity
-  onPress={() => router.push('/worker-login')}
-  activeOpacity={0.8}
->
-  <Text style={styles.workerLink}>
-    Team member? Join with code
-  </Text>
-</TouchableOpacity>
 
+      <TouchableOpacity onPress={() => router.push('/worker-login')} activeOpacity={0.8}>
+        <Text style={styles.workerLink}>Team member? Join with code</Text>
+      </TouchableOpacity>
 
       <View style={styles.dividerRow}>
         <View style={styles.dividerLine} />
@@ -173,24 +82,17 @@ export default function SignInScreen() {
         <View style={styles.dividerLine} />
       </View>
 
-      {/* Opens the Google OAuth login flow via Expo */}
       <TouchableOpacity
         style={styles.googleButton}
-        onPress={() => promptAsync({ useProxy: true } as any)}
-        disabled={!request} // Disabled until the auth request is ready
+        disabled={!vm.request}
+        onPress={() => vm.promptAsync({ useProxy: true } as any)}
         activeOpacity={0.9}
       >
         <Text style={styles.googleButtonText}>Continue with Google</Text>
-        <Image
-          source={require('../assets/images/google.png')}
-          style={styles.googleIcon}
-        />
+        <Image source={require('../assets/images/google.png')} style={styles.googleIcon} />
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.secondaryButton}
-        onPress={() => router.push('/sign-up')}
-      >
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/sign-up')}>
         <Text style={styles.secondaryButtonText}>Create an account</Text>
       </TouchableOpacity>
     </View>

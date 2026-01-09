@@ -69,7 +69,7 @@ export default function PublishFlow({
         </View>
       </Modal>
 
-      {/* -------- Share result modal -------- */}
+      {/*Share result modal*/}
       <Modal transparent animationType="fade" visible={shareVisible}>
         <View style={styles.menuOverlay}>
           <TouchableOpacity

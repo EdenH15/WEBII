@@ -1,86 +1,18 @@
+import { useSignUpViewModel } from '@/viewModels/signUpViewModel';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import {
-  Alert,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { signUpWithUsername } from '../services/authService';
-
-/**
- * Validates email format using a simple regex.
- * Returns true if the email structure is valid.
- */
-const isValidEmail = (email: string) => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); // basic email format validation
-};
+import React from 'react';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function SignUpScreen() {
   const router = useRouter();
 
-  /*FORM STATE*/
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  // Init ViewModel
+  const vm = useSignUpViewModel(() => {
+    router.replace('/dashboard');
+  });
 
-  /**
-   * Handles account creation flow.
-   * Validates inputs and creates a new user via the auth service.
-   */
-  const onCreateAccount = async () => {
-    if (
-      !firstName.trim() ||
-      !lastName.trim() ||
-      !username.trim() ||
-      !email.trim() ||
-      !password.trim() ||
-      !confirmPassword.trim()
-    ) {
-      Alert.alert('Missing info', 'Please fill in all fields.'); // prevent empty submission
-      return;
-    }
-
-    if (!isValidEmail(email)) {
-      Alert.alert('Invalid email', 'Please enter a valid email address.'); // email format check
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Passwords do not match', 'Please re-check your password.'); // password confirmation check
-      return;
-    }
-
-    try {
-      await signUpWithUsername({
-        username,
-        email,
-        password,
-      }); // create user in auth service
-
-      Alert.alert(
-        'Account created',
-        'Your account has been created successfully.'
-      );
-
-      router.replace('/dashboard'); // redirect after successful sign up
-    } catch (error: any) {
-      Alert.alert(
-        'Sign up failed',
-        error.message // surface backend/auth error message
-      );
-    }
-  };
-
-  /*UI*/
   return (
     <View style={styles.container}>
-      {/* Logo */}
       <Text style={styles.logoText}>
         <Text style={styles.web}>WEB</Text>
         <Text style={styles.ii}>II</Text>
@@ -88,66 +20,63 @@ export default function SignUpScreen() {
 
       <Text style={styles.title}>Create Account</Text>
 
-      {/* Inputs */}
       <TextInput
-        value={firstName}
-        onChangeText={setFirstName}
+        value={vm.firstName}
+        onChangeText={vm.setFirstName}
         placeholder="First name"
         placeholderTextColor="#999"
         style={styles.input}
       />
 
       <TextInput
-        value={lastName}
-        onChangeText={setLastName}
+        value={vm.lastName}
+        onChangeText={vm.setLastName}
         placeholder="Last name"
         placeholderTextColor="#999"
         style={styles.input}
       />
 
       <TextInput
-        value={username}
-        onChangeText={setUsername}
+        value={vm.username}
+        onChangeText={vm.setUsername}
         placeholder="Username"
-        placeholderTextColor="#999"
-        style={styles.input}
-        autoCapitalize="none" // usernames should not auto-capitalize
-      />
-
-      <TextInput
-        value={email}
-        onChangeText={setEmail}
-        placeholder="Email"
-        placeholderTextColor="#999"
-        style={styles.input}
         autoCapitalize="none"
-        keyboardType="email-address" // optimized keyboard for email input
+        placeholderTextColor="#999"
+        style={styles.input}
       />
 
       <TextInput
-        value={password}
-        onChangeText={setPassword}
+        value={vm.email}
+        onChangeText={vm.setEmail}
+        placeholder="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        placeholderTextColor="#999"
+        style={styles.input}
+      />
+
+      <TextInput
+        value={vm.password}
+        onChangeText={vm.setPassword}
         placeholder="Password"
+        secureTextEntry
         placeholderTextColor="#999"
         style={styles.input}
-        secureTextEntry // hides password characters
       />
 
       <TextInput
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
+        value={vm.confirmPassword}
+        onChangeText={vm.setConfirmPassword}
         placeholder="Confirm password"
+        secureTextEntry
         placeholderTextColor="#999"
         style={styles.input}
-        secureTextEntry // hides confirmation password
       />
 
-      {/* Create account */}
-      <TouchableOpacity style={styles.primaryButton} onPress={onCreateAccount}>
+      <TouchableOpacity style={styles.primaryButton} onPress={vm.onCreateAccount}>
         <Text style={styles.primaryButtonText}>Create account</Text>
       </TouchableOpacity>
 
-      {/* Back to sign in */}
       <TouchableOpacity onPress={() => router.push('/sign-in')}>
         <Text style={styles.linkCenter}>
           Already have an account? <Text style={styles.linkBold}>Sign in</Text>

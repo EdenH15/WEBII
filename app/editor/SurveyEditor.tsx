@@ -527,22 +527,17 @@ if (item.type === 'media') {
     return null;
   };
 
-  return (
-   <BaseEditor<Block>
-    blocks={blocks}
-    setBlocks={setBlocks}
-    isPreview={effectivePreview}
-    setIsPreview={readOnly ? (() => {}) as any : setIsPreview}
-    readOnly={readOnly}
-    showAddMenu={showAddMenu}
-    setShowAddMenu={setShowAddMenu}
-    showFinishModal={showFinishModal}
-    setShowFinishModal={setShowFinishModal}
-    renderItem={renderItem as any}
-    renderAddMenu={renderAddMenu}
-    emptyText="Start building your survey"
-    onFinish={onFinish}
-  />
-
+    return (
+    <BaseEditor<Block>
+      blocks={blocks}
+      setBlocks={setBlocks}
+      readOnly={readOnly}
+      showAddMenu={showAddMenu}
+      setShowAddMenu={setShowAddMenu}
+      renderItem={renderItem as any}
+      renderAddMenu={renderAddMenu}
+      emptyText="Start building your survey"
+      onFinish={onFinish}
+    />
   );
 }

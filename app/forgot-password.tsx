@@ -1,46 +1,22 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { resetPassword } from '../services/authService';
+import React from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+
+import { useForgotPasswordViewModel } from '@/viewModels/forgotPasswordViewModel';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
 
-  const isEmailValid = useMemo(() => {
-    const value = email.trim();
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  }, [email]);
-
-  const onSendLink = async () => {
-    const value = email.trim();
-
-    if (!value) {
-      Alert.alert('Missing email', 'Please enter your email.');
-      return;
-    }
-
-    if (!isEmailValid) {
-      Alert.alert('Invalid email', 'Please enter a valid email address.');
-      return;
-    }
-
-    try {
-      await resetPassword(value);
-
-      Alert.alert(
-        'Reset link sent',
-        'If an account exists for this email, a reset link was sent.'
-      );
-
-      router.replace('/sign-in');
-    } catch (error: any) {
-      Alert.alert(
-        'Reset failed',
-        'Unable to send reset link. Please try again.'
-      );
-    }
-  };
+  // ViewModel
+  const vm = useForgotPasswordViewModel(() => {
+    router.replace('/sign-in');
+  });
 
   return (
     <View style={styles.container}>
@@ -51,11 +27,14 @@ export default function ForgotPasswordScreen() {
       </Text>
 
       <Text style={styles.title}>Forgot Password</Text>
-      <Text style={styles.subtitle}>Enter your email and we’ll send you a reset link</Text>
+      <Text style={styles.subtitle}>
+        Enter your email and we’ll send you a reset link
+      </Text>
 
+      {/* Email Input */}
       <TextInput
-        value={email}
-        onChangeText={setEmail}
+        value={vm.email}
+        onChangeText={vm.setEmail}
         placeholder="Email"
         placeholderTextColor="#999"
         style={styles.input}
@@ -63,20 +42,30 @@ export default function ForgotPasswordScreen() {
         keyboardType="email-address"
       />
 
+      {/* Send Link Button */}
       <TouchableOpacity
-        style={[styles.primaryButton, !isEmailValid && styles.buttonDisabled]}
-        onPress={onSendLink}
+        style={[styles.primaryButton, !vm.isEmailValid && styles.buttonDisabled]}
+        onPress={vm.sendLink}
         activeOpacity={0.9}
+        disabled={!vm.isEmailValid}
       >
         <Text style={styles.primaryButtonText}>Send reset link</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push('/sign-in')} activeOpacity={0.8}>
+      {/* Back */}
+      <TouchableOpacity
+        onPress={() => router.push('/sign-in')}
+        activeOpacity={0.8}
+      >
         <Text style={styles.linkCenter}>Back to sign in</Text>
       </TouchableOpacity>
     </View>
   );
 }
+
+/* ======================================================== */
+/*                          STYLES                          */
+/* ======================================================== */
 
 const styles = StyleSheet.create({
   container: {
@@ -104,6 +93,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 2,
   },
+
   subtitle: {
     textAlign: 'center',
     color: '#666',
@@ -126,9 +116,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
   },
+
   buttonDisabled: {
     opacity: 0.45,
   },
+
   primaryButtonText: {
     color: '#fff',
     fontSize: 16,
