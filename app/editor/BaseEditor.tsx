@@ -17,7 +17,10 @@ import DraggableFlatList, {
 import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
 import PublishFlow from "../../components/PublishFlow";
 
+import { useLocalSearchParams } from "expo-router";
 import type { BaseItem, EditorFinishAction } from "./editorTypes";
+
+
 
 
 type Props<TItem extends BaseItem> = {
@@ -45,7 +48,9 @@ type Props<TItem extends BaseItem> = {
 
 
 
+
 export default function BaseEditor<TItem extends BaseItem>({
+  
   blocks,
   setBlocks,
   readOnly = false,
@@ -59,6 +64,9 @@ export default function BaseEditor<TItem extends BaseItem>({
   onFinish,
 }: Props<TItem>) {
 
+  const params = useLocalSearchParams();
+  const forcedPreview = params.preview === "1";
+
 const vm = useBaseEditorViewModel<TItem>({
   onFinish,
   setBlocks,
@@ -66,6 +74,7 @@ const vm = useBaseEditorViewModel<TItem>({
     Alert.alert("Copied", "Copied to clipboard");
   },
 });
+const isPreview = forcedPreview || vm.mode === "preview";
 
 
   const keyboardOffset = Platform.select({ ios: 90, android: 0, default: 0 });
@@ -84,7 +93,7 @@ const vm = useBaseEditorViewModel<TItem>({
             <Text style={styles.ii}>II</Text>
           </Text>
 
-          {vm.mode === "edit"  && (
+          {!isPreview && (
             <TouchableOpacity
               style={styles.addTopButton}
               onPress={() =>setShowAddMenu(true)}
@@ -118,7 +127,7 @@ const vm = useBaseEditorViewModel<TItem>({
                     item,
                     drag,
                     isActive,
-                    isPreview: vm.mode === "preview",
+                    isPreview: isPreview,
                   })
                 }
               />
@@ -127,18 +136,19 @@ const vm = useBaseEditorViewModel<TItem>({
         )}
 
         {/* ---------------- BOTTOM BAR ---------------- */}
-        {!readOnly && (
+        {!readOnly && !forcedPreview && (
           <View style={styles.bottomBar}>
             <TouchableOpacity
               style={[
                 styles.secondaryBtn,
-                vm.mode === "preview" && styles.secondaryBtnActive,
+                isPreview && styles.secondaryBtnActive,
               ]}
               onPress={vm.togglePreview}
               activeOpacity={0.9}
             >
               <Text style={styles.secondaryBtnText}>
-                {vm.mode === "preview" ? "Back to Edit" : "Preview"}
+                {isPreview ? "Back to Edit" : "Preview"}
+
               </Text>
             </TouchableOpacity>
 
