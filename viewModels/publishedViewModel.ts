@@ -5,6 +5,8 @@ import { Alert, Share } from 'react-native';
 import { getSessionForUser } from '@/services/authService';
 import { auth } from '@/services/firebase';
 import { deletePage, loadPagesForUser } from '@/services/pagesService';
+import { makePublicPageUrl } from "@/utils/publicLinks";
+
 
 export type PublishedPage = {
   id: string;
@@ -83,7 +85,7 @@ export function usePublishedViewModel(onPreview: (id: string) => void, goBack: (
 
   const publishViaLink = () => {
     if (!selectedId) return;
-    const link = `https://webii.app/demo/${selectedId}`;
+    const link = makePublicPageUrl(selectedId);
     closePublishChoice();
     setShareValue(link);
     setShareOpen(true);

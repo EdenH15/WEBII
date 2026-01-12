@@ -1,4 +1,5 @@
 import type { BaseItem, EditorFinishAction } from "@/app/editor/editorTypes";
+import { makePublicPageUrl } from "@/utils/publicLinks";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Share } from "react-native";
@@ -8,11 +9,12 @@ import { Share } from "react-native";
  * with 0% UI and 100% clean MVVM.
  */
 export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
+  pageId?: string;
   onFinish?: (action: EditorFinishAction) => void;
   setBlocks: React.Dispatch<React.SetStateAction<TItem[]>>;
   onCopySuccess?: () => void;   
 }) {
-  const { onFinish, setBlocks, onCopySuccess } = params;
+  const { pageId, onFinish, setBlocks, onCopySuccess } = params;
 
 
 
@@ -48,16 +50,18 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
 
   /** PUBLISH */
   const publishViaLink = () => {
-    const link = "https://webii.app/demo/" + Date.now();
+    if (!pageId) return; 
+    const link = makePublicPageUrl(pageId);
     setPublishOpen(false);
     setShareValue(link);
     setShareOpen(true);
   };
 
   const publishViaQR = () => {
-    const qr = "WEBII-QR-DEMO:" + Date.now();
+    if (!pageId) return; 
+    const link = makePublicPageUrl(pageId);
     setPublishOpen(false);
-    setShareValue(qr);
+    setShareValue(link);
     setShareOpen(true);
   };
 

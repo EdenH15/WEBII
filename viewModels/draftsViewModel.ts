@@ -3,14 +3,10 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Share } from 'react-native';
 
+import { makePublicPageUrl } from "@/utils/publicLinks";
 import { auth } from '../services/firebase';
-import {
-    deletePage,
-    duplicatePage,
-    loadPagesForUser,
-    publishPage,
-    renamePage,
-} from '../services/pagesService';
+import { deletePage, duplicatePage, listenPagesForUser, publishPage, renamePage } from '../services/pagesService';
+
 
 /**
  * Drafts ViewModel
@@ -35,23 +31,19 @@ export function useDraftsViewModel(
 
   /* ---------------- Load Pages ------------------ */
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (!user) { setPages([]); setLoading(false); return; }
       setLoading(true);
-      if (!user) {
-        setPages([]);
+      const unsub = listenPagesForUser(user.uid, (p) => {
+        setPages(p);
         setLoading(false);
-        return;
-      }
-
-      try {
-        const userPages = await loadPagesForUser(user.uid);
-        setPages(userPages);
-      } finally {
+      }, (e) => {
         setLoading(false);
-      }
+        Alert.alert("Load failed", String(e));
+      });
+      return () => unsub();
     });
-
-    return unsub;
+    return () => unsubAuth();
   }, []);
 
   /* ---------------- Computed ------------------ */
@@ -152,21 +144,27 @@ export function useDraftsViewModel(
 
   const closePublishChoice = () => setPublishOpen(false);
 
-  const publishViaLink = () => {
+  const publishViaLink = async () => {
     if (!publishId) return;
-    const link = `https://webii.app/demo/${publishId}`;
-    closePublishChoice();
-    setShareValue(link);
-    setShareOpen(true);
+    const link = makePublicPageUrl(publishId);
+  
+    try {
+      await publishPage(publishId, link); // <-- publish first
+      setPages((prev) =>
+        prev.map((p) =>
+          p.id === publishId ? { ...p, status: "published", url: link } : p
+        )
+      );
+  
+      closePublishChoice();
+      setShareValue(link);
+      setShareOpen(true);
+    } catch (e) {
+      Alert.alert("Publish failed", String(e));
+    }
   };
-
-  const publishViaQR = () => {
-    if (!publishId) return;
-    const link = `https://webii.app/demo/${publishId}`;
-    closePublishChoice();
-    setShareValue(link);
-    setShareOpen(true);
-  };
+  
+  const publishViaQR = publishViaLink;
 
   const onCopy = async () => {
     if (!shareValue) return;
