@@ -1,18 +1,8 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db } from './firebase';
 export type PageStatus = 'draft' | 'published';
 export type PageType = 'landing' | 'survey';
+
 
 export interface Page {
   id: string;
@@ -21,23 +11,28 @@ export interface Page {
   type: PageType;
   status: PageStatus;
   blocks: any[];
-  templateId?: string;   
+  templateId?: string; 
+  url?: string;   
   createdAt?: any;
   updatedAt?: any;
 }
 
-export async function savePage(page: Page) {
-  const ref = doc(db, 'pages', page.id);
-
-  await setDoc(
-    ref,
-    {
-      ...page,
-      updatedAt: serverTimestamp(),
-      createdAt: page.createdAt ?? serverTimestamp(),
-    },
-    { merge: true }
+function stripUndefined(obj: Record<string, any>) {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
   );
+}
+
+export async function savePage(page: Page) {
+  const ref = doc(db, "pages", page.id);
+
+  const payload = stripUndefined({
+    ...page,
+    updatedAt: serverTimestamp(),
+    createdAt: page.createdAt ?? serverTimestamp(),
+  });
+
+  await setDoc(ref, payload, { merge: true });
 }
 
 export async function publishPage(pageId: string, url: string) {
@@ -47,6 +42,27 @@ export async function publishPage(pageId: string, url: string) {
     url,
     updatedAt: serverTimestamp(),
   });
+}
+
+
+export async function incrementPageViews(pageId: string) {
+  const ref = doc(collection(db, "pages", pageId, "views"));
+  await setDoc(ref, { createdAt: serverTimestamp() });
+}
+
+export async function submitSurveyResponse(params: {
+  pageId: string;
+  answers: any;
+}) {
+  const { pageId, answers } = params;
+
+  const respRef = doc(collection(db, "pages", pageId, "responses"));
+  await setDoc(respRef, {
+    answers,
+    createdAt: serverTimestamp(),
+  });
+
+  return respRef.id;
 }
 
 export async function loadPage(pageId: string): Promise<Page | null> {
@@ -71,6 +87,30 @@ export async function loadPagesForUser(userId: string): Promise<Page[]> {
     id: d.id,
     ...(d.data() as Omit<Page, 'id'>),
   }));
+}
+
+export function listenPagesForUser(
+  userId: string,
+  onChange: (pages: Page[]) => void,
+  onError?: (err: any) => void
+): () => void {
+  const q = query(collection(db, "pages"), where("userId", "==", userId));
+
+  const unsub = onSnapshot(
+    q,
+    (snapshot) => {
+      const pages = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Page, "id">),
+      }));
+      onChange(pages);
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+
+  return unsub;
 }
 
 export async function deletePage(pageId: string) {
@@ -98,6 +138,9 @@ export async function duplicatePage(page: Page): Promise<Page> {
   await setDoc(ref, newPage);
   return newPage;
 }
+
+// incrementPageViews - להוסיף את הפונקציה הזאת כאן
+// submitSurveyResponse ששומר תת־קולקציה responses ומעדכן responsesCount
 
 
 

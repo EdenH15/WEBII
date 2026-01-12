@@ -1,78 +1,93 @@
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import * as Clipboard from "expo-clipboard";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 
-import {
-    ensureOwnerInviteCode,
-    getSessionForUser,
-} from '@/services/authService';
-import { auth } from '@/services/firebase';
+import { ensureOwnerInviteCode, getSessionForUser } from "@/services/authService";
+import { auth } from "@/services/firebase";
+import { listenPagesForUser } from "@/services/pagesService";
 
-import { loadPagesForUser } from '@/services/pagesService';
-import * as Clipboard from 'expo-clipboard';
-
-export function useDashboardViewModel(onLogout: () => void, onNavigate: (path: string) => void) {
+export function useDashboardViewModel(
+  onLogout: () => void,
+  onNavigate: (path: string) => void
+) {
   const [pages, setPages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [role, setRole] = useState<'creator' | 'worker'>('creator');
+  const [role, setRole] = useState<"creator" | "worker">("creator");
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [effectiveUserId, setEffectiveUserId] = useState<string | null>(null);
 
-  /** Listen for auth changes */
+  // keep the firestore unsubscribe here so we can switch users safely
+  const pagesUnsubRef = useRef<null | (() => void)>(null);
+
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
       setLoading(true);
+
+      // stop previous listener when auth changes
+      if (pagesUnsubRef.current) {
+        pagesUnsubRef.current();
+        pagesUnsubRef.current = null;
+      }
 
       if (!user) {
         setPages([]);
+        setRole("creator");
+        setInviteCode(null);
+        setEffectiveUserId(null);
         setLoading(false);
         return;
       }
 
       try {
         const session = await getSessionForUser(user.uid);
+        const ownerId = session ? session.ownerId : user.uid;
+
+        setEffectiveUserId(ownerId);
 
         if (session) {
-          // Worker mode
-          setRole('worker');
+          setRole("worker");
           setInviteCode(null);
-          setEffectiveUserId(session.ownerId);
-
-          const pages = await loadPagesForUser(session.ownerId);
-          setPages(pages);
         } else {
-          // Creator mode
-          setRole('creator');
-          setEffectiveUserId(user.uid);
-
+          setRole("creator");
           const code = await ensureOwnerInviteCode(user.uid);
           setInviteCode(code);
-
-          const pages = await loadPagesForUser(user.uid);
-          setPages(pages);
         }
+
+        // REALTIME: listen to pages changes
+        pagesUnsubRef.current = listenPagesForUser(
+          ownerId,
+          (newPages) => {
+            setPages(newPages);
+            setLoading(false);
+          },
+          (err) => {
+            console.log("listenPagesForUser error:", err);
+            setPages([]);
+            setLoading(false);
+          }
+        );
       } catch (e) {
         setPages([]);
-      } finally {
         setLoading(false);
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubAuth();
+      if (pagesUnsubRef.current) pagesUnsubRef.current();
+    };
   }, []);
 
-  /** Draft pages — creator only */
-  const safeDrafts = pages.filter((p) => p && p.status === 'draft');
+  const safeDrafts = useMemo(() => pages.filter((p) => p && p.status === "draft"), [pages]);
 
-  /** Published pages — both creator + worker */
   const safePublished = useMemo(
-    () => pages.filter((p) => p && p.status === 'published'),
+    () => pages.filter((p) => p && p.status === "published"),
     [pages]
   );
 
-  /** Actions */
   const logout = async () => {
     try {
       await signOut(auth);
@@ -81,16 +96,16 @@ export function useDashboardViewModel(onLogout: () => void, onNavigate: (path: s
     }
   };
 
-  const goCreateNew = () => onNavigate('/create-page/type');
-  const goDrafts = () => onNavigate('/drafts');
-  const goPublished = () => onNavigate('/published');
+  const goCreateNew = () => onNavigate("/create-page/type");
+  const goDrafts = () => onNavigate("/drafts");
+  const goPublished = () => onNavigate("/published");
 
   const toggleTeam = () => setTeamOpen((v) => !v);
 
   const copyInvite = async () => {
     if (!inviteCode) return;
     await Clipboard.setStringAsync(inviteCode);
-    Alert.alert('Copied', 'Invite code copied');
+    Alert.alert("Copied", "Invite code copied");
   };
 
   return {
@@ -99,6 +114,7 @@ export function useDashboardViewModel(onLogout: () => void, onNavigate: (path: s
     pages,
     inviteCode,
     teamOpen,
+    effectiveUserId,
 
     safeDrafts,
     safePublished,

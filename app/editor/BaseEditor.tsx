@@ -1,18 +1,6 @@
 import React from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import DraggableFlatList, {
-  RenderItemParams,
-} from "react-native-draggable-flatlist";
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import DraggableFlatList, { RenderItemParams } from "react-native-draggable-flatlist";
 
 import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
 import PublishFlow from "../../components/PublishFlow";
@@ -64,10 +52,16 @@ export default function BaseEditor<TItem extends BaseItem>({
   onFinish,
 }: Props<TItem>) {
 
-  const params = useLocalSearchParams();
-  const forcedPreview = params.preview === "1";
+const params = useLocalSearchParams<{
+  pageId?: string;
+  preview?: string;
+}>();
+  
+const forcedPreview = params.preview === "1";
+const pageId = params.pageId;
 
 const vm = useBaseEditorViewModel<TItem>({
+  pageId,
   onFinish,
   setBlocks,
   onCopySuccess: () => {
@@ -235,8 +229,20 @@ const isPreview = forcedPreview || vm.mode === "preview";
           shareVisible={vm.shareOpen}
           shareValue={vm.shareValue}
           onClosePublish={() => vm.closePublishChoices()}
-          onPublishViaLink={vm.publishViaLink}
-          onPublishViaQR={vm.publishViaQR}
+          onPublishViaLink={() => {
+            try {
+              vm.publishViaLink();
+            } catch {
+              Alert.alert("Error", "Missing pageId");
+            }
+          }}         
+          onPublishViaQR={() => {
+            try {
+              vm.publishViaQR();
+            } catch {
+              Alert.alert("Error", "Missing pageId");
+            }
+          }}
           onCopy={vm.onCopy}
           onShare={vm.onShare}
           onConfirm={vm.confirmPublish}

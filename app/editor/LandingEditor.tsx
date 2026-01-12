@@ -9,6 +9,7 @@ import LinksBlock, { LinkItem } from './blocks/LinksBlock';
 import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import TitleBlock from './blocks/TitleBlock';
 
+import { makePublicPageUrl } from '@/utils/publicLinks';
 import { useRouter } from 'expo-router';
 import { auth } from '../../services/firebase';
 import { Page, savePage } from '../../services/pagesService';
@@ -53,7 +54,11 @@ export default function LandingEditor({
 
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
-
+  const [stablePageId] = React.useState(
+    page?.id ??
+      (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2))
+  );
+  
   // BLOCKS
   const [blocks, setBlocks] = useState<LandingBlock[]>([]);
   const [showAddMenu, setShowAddMenu] = useState(false);
@@ -77,21 +82,19 @@ export default function LandingEditor({
       return;
     }
 
-    const id =
-      page?.id ??
-      (globalThis.crypto?.randomUUID?.() ??
-        Math.random().toString(36).slice(2));
-
     const pageTitle =
       blocks.find((b) => b.type === 'title')?.text?.trim() ||
       'Untitled Landing';
 
+    const url = action === "publish" ? makePublicPageUrl(stablePageId) : undefined;
+
     const pageToSave: Page = {
-      id,
+      id: stablePageId,
       userId,
       title: page?.title ?? pageTitle,
       type: 'landing',
       status: action === 'publish' ? 'published' : 'draft',
+      url,
       templateId: page?.templateId ?? templateId,
       blocks,
       createdAt: page?.createdAt,
