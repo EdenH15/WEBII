@@ -10,6 +10,7 @@ import MediaBlock, { MediaKind, MediaShape } from './blocks/MediaBlock';
 import QuestionBlock from './blocks/QuestionBlock';
 import TitleBlock from './blocks/TitleBlock';
 
+import { makePublicPageUrl } from '@/utils/publicLinks';
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 import { auth } from '../../services/firebase';
@@ -71,6 +72,11 @@ export default function SurveyEditor({
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  const [stablePageId] = React.useState(
+    page?.id ??
+      (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2))
+  );
+
   const [blocks, setBlocks] = useState<Block[]>([]);
   React.useEffect(() => {
   if (page?.blocks && Array.isArray(page.blocks)) {
@@ -95,17 +101,18 @@ const onFinish = async (action: 'draft' | 'publish') => {
     return;
   }
 
-  const id =
-    page?.id ??
-    (globalThis.crypto?.randomUUID?.() ??
-      Math.random().toString(36).slice(2));
+  const pageTitle =
+  blocks.find((b) => b.type === "title")?.text?.trim() || "Untitled Landing";
+
+  const url = action === "publish" ? makePublicPageUrl(stablePageId) : undefined;
 
   const pageToSave: Page = {
-    id,
+    id : stablePageId,
     userId,
     title: page?.title ?? pageTitle,
     type: 'survey',
     status: action === 'publish' ? 'published' : 'draft',
+    url,
     templateId: page?.templateId ?? templateId,
     blocks,
     createdAt: page?.createdAt,

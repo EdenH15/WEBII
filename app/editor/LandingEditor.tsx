@@ -94,6 +94,7 @@ export default function LandingEditor({
       title: page?.title ?? pageTitle,
       type: 'landing',
       status: action === 'publish' ? 'published' : 'draft',
+      url,
       templateId: page?.templateId ?? templateId,
       blocks,
       createdAt: page?.createdAt,
