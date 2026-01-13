@@ -9,69 +9,119 @@ import { deletePage, duplicatePage, listenPagesForUser, publishPage, renamePage 
 
 
 /**
- * Drafts ViewModel
- * Extracts all logic from the UI screen.
+ * ViewModel for the Drafts screen.
+ * Moves all logic (loading, actions, publishing, sharing) out of the UI.
  */
 export function useDraftsViewModel(
   onNavigateToEditor: (id: string) => void,
   onNavigateToPublished: () => void,
   onNavigateToDashboard: () => void
 ) {
+  // All pages belonging to the current user
   const [pages, setPages] = useState<any[]>([]);
+
+  // Loading state for initial and realtime data
   const [loading, setLoading] = useState(true);
 
+  // Controls the small item menu (rename, duplicate, delete)
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Stores ID of the draft currently selected for menu actions
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  // Controls publish choices visibility
   const [publishOpen, setPublishOpen] = useState(false);
+
+  // Stores the ID of the draft being published
   const [publishId, setPublishId] = useState<string | null>(null);
 
+  // Controls the share panel (open/close)
   const [shareOpen, setShareOpen] = useState(false);
+
+  // Stores the link that will be copied or shared
   const [shareValue, setShareValue] = useState<string | null>(null);
 
+
   /* ---------------- Load Pages ------------------ */
+
+  /**
+   * Loads user pages in real-time.
+   * Reacts to authentication changes.
+   */
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, (user) => {
-      if (!user) { setPages([]); setLoading(false); return; }
+      if (!user) {
+        setPages([]);
+        setLoading(false);
+        return;
+      }
+
       setLoading(true);
-      const unsub = listenPagesForUser(user.uid, (p) => {
-        setPages(p);
-        setLoading(false);
-      }, (e) => {
-        setLoading(false);
-        Alert.alert("Load failed", String(e));
-      });
+
+      // Attach realtime listener for this user's pages
+      const unsub = listenPagesForUser(
+        user.uid,
+        (p) => {
+          setPages(p);
+          setLoading(false);
+        },
+        (e) => {
+          setLoading(false);
+          Alert.alert("Load failed", String(e));
+        }
+      );
+
       return () => unsub();
     });
+
     return () => unsubAuth();
   }, []);
 
+
   /* ---------------- Computed ------------------ */
+
+  /**
+   * Returns only drafts (status === "draft").
+   */
   const drafts = useMemo(
     () => pages.filter((p) => p.status === 'draft'),
     [pages]
   );
 
+
   /* ---------------- Menu ------------------ */
 
+  /**
+   * Opens the small menu for a specific draft.
+   */
   const openMenu = (id: string) => {
     setSelectedId(id);
     setMenuOpen(true);
   };
 
+  /**
+   * Closes the menu and clears selected draft.
+   */
   const closeMenu = () => {
     setMenuOpen(false);
     setSelectedId(null);
   };
 
+
   /* ---------------- Actions ------------------ */
 
+  /**
+   * Navigates to the editor to continue editing the draft.
+   */
   const onContinueEditing = () => {
     if (!selectedId) return;
     closeMenu();
     onNavigateToEditor(selectedId);
   };
 
+  /**
+   * Renames a draft using an Alert prompt.
+   */
   const onRename = () => {
     if (!selectedId) return;
 
@@ -87,6 +137,7 @@ export function useDraftsViewModel(
 
             await renamePage(selectedId, text);
 
+            // Update UI
             setPages((prev) =>
               prev.map((p) =>
                 p.id === selectedId ? { ...p, title: text } : p
@@ -101,6 +152,9 @@ export function useDraftsViewModel(
     );
   };
 
+  /**
+   * Creates a copy of the draft and adds it to the list.
+   */
   const onDuplicate = async () => {
     if (!selectedId) return;
 
@@ -113,6 +167,9 @@ export function useDraftsViewModel(
     setPages((prev) => [newPage, ...prev]);
   };
 
+  /**
+   * Deletes the selected draft after confirmation.
+   */
   const onDelete = () => {
     if (!selectedId) return;
 
@@ -127,14 +184,17 @@ export function useDraftsViewModel(
         onPress: async () => {
           await deletePage(id);
           setPages((prev) => prev.filter((p) => p.id !== id));
-          onNavigateToDashboard();
         },
       },
     ]);
   };
 
+
   /* ---------------- Publish ------------------ */
 
+  /**
+   * Opens the publish options for the selected draft.
+   */
   const onPublish = () => {
     if (!selectedId) return;
     closeMenu();
@@ -142,14 +202,19 @@ export function useDraftsViewModel(
     setPublishOpen(true);
   };
 
+  /** Closes the publish choice screen */
   const closePublishChoice = () => setPublishOpen(false);
 
+  /**
+   * Publishes a draft via link, updates status,
+   * and opens the share panel with the generated URL.
+   */
   const publishViaLink = async () => {
     if (!publishId) return;
     const link = makePublicPageUrl(publishId);
   
     try {
-      await publishPage(publishId, link); // <-- publish first
+      await publishPage(publishId, link); // publish first
       setPages((prev) =>
         prev.map((p) =>
           p.id === publishId ? { ...p, status: "published", url: link } : p
@@ -164,14 +229,23 @@ export function useDraftsViewModel(
     }
   };
   
+  /**
+   * QR publish behaves the same as normal link publish.
+   */
   const publishViaQR = publishViaLink;
 
+  /**
+   * Copies the share link to the clipboard.
+   */
   const onCopy = async () => {
     if (!shareValue) return;
     await Clipboard.setStringAsync(shareValue);
     Alert.alert('Copied', 'Copied to clipboard');
   };
 
+  /**
+   * Opens the system share sheet with the link.
+   */
   const onShareLink = async () => {
     if (!shareValue) return;
 
@@ -182,12 +256,18 @@ export function useDraftsViewModel(
     }
   };
 
+  /**
+   * Closes share panel and resets publish state.
+   */
   const closeShare = () => {
     setShareOpen(false);
     setShareValue(null);
     setPublishId(null);
   };
 
+  /**
+   * Final "publish" confirmation flow when user finishes sharing.
+   */
   const onConfirmPublish = async () => {
     if (!publishId || !shareValue) return;
 
