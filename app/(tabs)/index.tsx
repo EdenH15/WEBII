@@ -26,14 +26,14 @@ export default function HomeScreen() {
       {/* Buttons */}
       <TouchableOpacity
         style={styles.primaryButton}
-        onPress={() => router.push('/sign-in')}
+        onPress={() => router.push('../auth/sign-in')}
       >
         <Text style={styles.primaryButtonText}>Log In</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.secondaryButton}
-        onPress={() => router.push('/sign-up')}
+        onPress={() => router.push('../auth/sign-up')}
       >
         <Text style={styles.secondaryButtonText}>Sign Up</Text>
       </TouchableOpacity>

@@ -77,7 +77,7 @@ export default function SignUpScreen() {
         <Text style={styles.primaryButtonText}>Create account</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push('/sign-in')}>
+      <TouchableOpacity onPress={() => router.push('./sign-in')}>
         <Text style={styles.linkCenter}>
           Already have an account? <Text style={styles.linkBold}>Sign in</Text>
         </Text>

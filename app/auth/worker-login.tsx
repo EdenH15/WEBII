@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 import { useWorkerLoginViewModel } from '@/viewModels/workerLoginViewModel';
@@ -48,6 +48,14 @@ export default function WorkerLoginScreen() {
           {vm.loading ? 'Joining…' : 'Join'}
         </Text>
       </TouchableOpacity>
+
+      {/* Back */}
+            <TouchableOpacity
+              onPress={() => router.push('./sign-in')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.linkCenter}>Back to sign in</Text>
+            </TouchableOpacity>
     </View>
   );
 }
@@ -90,5 +98,11 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '900',
+  },
+   linkCenter: {
+    color: '#7B2EFF',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 17,
   },
 });

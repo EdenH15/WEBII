@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Text, TouchableOpacity } from 'react-native';
 
-import { getAllowedBlocks, TemplateId } from '../data/templates';
+import { getAllowedBlocks, TemplateId } from '../../data/templates';
 import BaseEditor, { BlockCard, BlockShell, styles } from './BaseEditor';
 
 import ContentBlock from './blocks/ContentBlock';

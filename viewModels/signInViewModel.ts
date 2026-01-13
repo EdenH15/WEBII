@@ -6,22 +6,43 @@ import { Alert, Animated } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
+/**
+ * ViewModel for the Sign-In screen.
+ * Handles all input logic, validation, animations,
+ * and Google authentication. No UI code here.
+ */
 export function useSignInViewModel(onSuccess: () => void) {
-  /* STATE */
+
+  /* -------------------- STATE -------------------- */
+
+  // Controls the login flow: first enter identifier, then password
   const [step, setStep] = useState<'identifier' | 'password'>('identifier');
+
+  // User input fields
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
 
-  /* ANIMATION */
+
+  /* -------------------- ANIMATIONS -------------------- */
+
+  // Fade-in animation for step transitions
   const fade = useRef(new Animated.Value(1)).current;
+
+  // Slide animation for step transitions
   const translateX = useRef(new Animated.Value(0)).current;
 
-  /* GOOGLE AUTH */
+
+  /* -------------------- GOOGLE AUTH -------------------- */
+
+  // Expo Google OAuth request
   const [request, response, promptAsync] = Google.useAuthRequest({
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     scopes: ['profile', 'email'],
   });
 
+  /**
+   * Handles the OAuth response from Google.
+   */
   useEffect(() => {
     if (response?.type === 'success') {
       const idToken = response.authentication?.idToken;
@@ -31,6 +52,9 @@ export function useSignInViewModel(onSuccess: () => void) {
     }
   }, [response]);
 
+  /**
+   * Signs in using Google ID token.
+   */
   const handleGoogleLoginSuccess = async (idToken: string) => {
     try {
       await signInWithGoogleCredential(idToken);
@@ -40,7 +64,12 @@ export function useSignInViewModel(onSuccess: () => void) {
     }
   };
 
-  /* ANIMATION STEP CHANGE */
+
+  /* -------------------- STEP ANIMATION -------------------- */
+
+  /**
+   * Runs fade + slide animation whenever login step changes.
+   */
   useEffect(() => {
     fade.setValue(0);
     translateX.setValue(-25);
@@ -51,21 +80,38 @@ export function useSignInViewModel(onSuccess: () => void) {
     ]).start();
   }, [step]);
 
-  /* VALIDATION */
-  const canGoNext = useMemo(() => identifier.trim().length > 0, [identifier]);
+
+  /* -------------------- VALIDATION -------------------- */
+
+  // True when user entered identifier
+  const canGoNext = useMemo(
+    () => identifier.trim().length > 0,
+    [identifier]
+  );
+
+  // True when identifier + password are filled
   const canSignIn = useMemo(
     () => identifier.trim().length > 0 && password.length > 0,
     [identifier, password]
   );
 
-  /* MAIN LOGIN LOGIC */
+
+  /* -------------------- MAIN LOGIN LOGIC -------------------- */
+
+  /**
+   * Handles the main button press:
+   * 1) Moves from identifier → password
+   * 2) Tries to sign in when both fields are valid
+   */
   const handlePrimaryPress = async () => {
+    // Step 1: go to password input
     if (step === 'identifier') {
       if (!canGoNext) return;
       setStep('password');
       return;
     }
 
+    // Step 2: try to sign in
     if (!canSignIn) return;
 
     try {
@@ -77,6 +123,9 @@ export function useSignInViewModel(onSuccess: () => void) {
       setStep('identifier');
     }
   };
+
+
+  /* -------------------- RETURNED API -------------------- */
 
   return {
     // exposed state
