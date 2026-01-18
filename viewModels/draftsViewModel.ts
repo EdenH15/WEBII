@@ -163,8 +163,7 @@ export function useDraftsViewModel(
 
     closeMenu();
 
-    const newPage = await duplicatePage(original);
-    setPages((prev) => [newPage, ...prev]);
+    await duplicatePage(original);
   };
 
   /**
