@@ -15,7 +15,7 @@ export default function ForgotPasswordScreen() {
 
   // ViewModel
   const vm = useForgotPasswordViewModel(() => {
-    router.replace('/sign-in');
+    router.replace('../sign-in');
   });
 
   return (
@@ -54,7 +54,7 @@ export default function ForgotPasswordScreen() {
 
       {/* Back */}
       <TouchableOpacity
-        onPress={() => router.push('/sign-in')}
+        onPress={() => router.push('./sign-in')}
         activeOpacity={0.8}
       >
         <Text style={styles.linkCenter}>Back to sign in</Text>

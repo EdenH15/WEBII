@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Share } from "react-native";
 
 /**
- * ViewModel for BaseEditor — handles all logic + state,
- * with 0% UI and 100% clean MVVM.
+ * ViewModel for BaseEditor.
+ * Handles all editor logic, state transitions, publish/share flow,
+ * and block management,completely UI-free (pure MVVM).
  */
 export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   pageId?: string;
@@ -16,88 +17,138 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
 }) {
   const { pageId, onFinish, setBlocks, onCopySuccess } = params;
 
+  /* --------------- PREVIEW MODE --------------- */
 
-
-  // PREVIEW
+  /** true = preview mode, false = edit mode */
   const [isPreview, setIsPreview] = useState(false);
+
+  /** Computed mode string for the UI layer */
   const mode = isPreview ? "preview" : "edit";
 
 
-  // FINISH MODAL
+  /* --------------- FINISH MODAL --------------- */
+
+  /** Controls the visibility of the Finish modal */
   const [showFinishModal, setShowFinishModal] = useState(false);
 
-  // PUBLISH + SHARE FLOW
+
+  /* --------------- PUBLISH + SHARE FLOW --------------- */
+
+  /** Controls the "Publish options" menu state (open/close) */
   const [publishOpen, setPublishOpen] = useState(false);
+
+  /**Controls whether the Share screen is open */
   const [shareOpen, setShareOpen] = useState(false);
+
+  /** Holds the generated public link that will be copied/shared */
   const [shareValue, setShareValue] = useState<string | null>(null);
 
-  /** Reorder blocks after drag */
+
+  /* --------------- BLOCK MANAGEMENT --------------- */
+
+  /**
+   * Reorder blocks after drag event.
+   * Accepts the full reordered array and replaces state.
+   */
   const reorderBlocks = (newBlocks: TItem[]) => {
     setBlocks(newBlocks);
   };
 
-  /** PREVIEW toggle */
+
+  /* --------------- PREVIEW --------------- */
+
+  /** Toggles between edit mode <-> preview mode */
   const togglePreview = () => setIsPreview((p) => !p);
 
-  /** FINISH actions */
+
+  /* --------------- FINISH --------------- */
+
+  /** Opens the Finish modal */
   const openFinish = () => setShowFinishModal(true);
+
+  /** Closes the Finish modal */
   const closeFinish = () => setShowFinishModal(false);
 
+  /**
+   * Handles publish/draft selection from Finish modal.
+   * Forwards action into parent view (Landing/Survey VM).
+   */
   const handleFinish = (action: EditorFinishAction) => {
     closeFinish();
     onFinish?.(action);
   };
 
-  /** PUBLISH */
+
+  /* --------------- PUBLISH --------------- */
+
+  /**
+   * Generates a public link and opens the Share dialog.
+   */
   const publishViaLink = () => {
-    if (!pageId) return; 
+    if (!pageId) return; // no page ID yet
     const link = makePublicPageUrl(pageId);
     setPublishOpen(false);
     setShareValue(link);
     setShareOpen(true);
   };
 
+  /**
+   * Same as publishViaLink,but logically separated for QR flow.
+   */
   const publishViaQR = () => {
-    if (!pageId) return; 
+    if (!pageId) return;
     const link = makePublicPageUrl(pageId);
     setPublishOpen(false);
     setShareValue(link);
     setShareOpen(true);
   };
 
+  /**
+   * Confirms publish after the user has copied/shared the link.
+   */
   const confirmPublish = () => {
     setShareOpen(false);
     setShareValue(null);
     onFinish?.("publish");
   };
 
-  /** SHARE */
-const onCopy = async () => {
-  if (!shareValue) return;
-  await Clipboard.setStringAsync(shareValue);
 
-  onCopySuccess?.();
-};
+  /* --------------- SHARE --------------- */
 
-const openPublishChoices = () => {
-  setPublishOpen(true);
-};
+  /**
+   * Copies the share link to the clipboard.
+   */
+  const onCopy = async () => {
+    if (!shareValue) return;
+    await Clipboard.setStringAsync(shareValue);
 
-const closePublishChoices = () => {
-  setPublishOpen(false);
-};
+    onCopySuccess?.(); // triggers checkmark animation, toast, etc.
+  };
 
+  /** Opens the publish choices modal */
+  const openPublishChoices = () => {
+    setPublishOpen(true);
+  };
 
+  /** Closes the publish choices modal */
+  const closePublishChoices = () => {
+    setPublishOpen(false);
+  };
 
+  /** Native share dialog (iOS/Android) */
   const onShare = () => {
     if (!shareValue) return;
     Share.share({ message: shareValue });
   };
 
+  /** Closes the share dialog and clears the link */
   const closeShare = () => {
     setShareOpen(false);
     setShareValue(null);
   };
+
+
+  /* ------------- RETURN ---------------- */
 
   return {
     // STATE
@@ -128,7 +179,8 @@ const closePublishChoices = () => {
     closeShare,
     openPublishChoices,
     closePublishChoices,
-    mode,
 
+    // MODE (edit / preview)
+    mode,
   };
 }

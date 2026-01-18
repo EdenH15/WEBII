@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSignInViewModel } from '../viewModels/signInViewModel';
+import { useSignInViewModel } from '../../viewModels/signInViewModel';
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -68,12 +68,13 @@ export default function SignInScreen() {
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity onPress={() => router.push('/forgot-password')}>
+      <TouchableOpacity onPress={() => router.push('./forgot-password')}>
         <Text style={styles.linkCenter}>Forgot password?</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push('/worker-login')} activeOpacity={0.8}>
-        <Text style={styles.workerLink}>Team member? Join with code</Text>
+      <TouchableOpacity onPress={() => router.push('./worker-login')} activeOpacity={0.8}>
+        <Text style={styles.workerLink}>Team member? <Text style={styles.linkBold}> Join with code</Text>
+        </Text>
       </TouchableOpacity>
 
       <View style={styles.dividerRow}>
@@ -89,10 +90,10 @@ export default function SignInScreen() {
         activeOpacity={0.9}
       >
         <Text style={styles.googleButtonText}>Continue with Google</Text>
-        <Image source={require('../assets/images/google.png')} style={styles.googleIcon} />
+        <Image source={require('../../assets/images/google.png')} style={styles.googleIcon} />
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/sign-up')}>
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('./sign-up')}>
         <Text style={styles.secondaryButtonText}>Create an account</Text>
       </TouchableOpacity>
     </View>
@@ -171,12 +172,16 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: '#7B2EFF', fontSize: 16, fontWeight: '700' },
 workerLink: {
-  marginTop: 28,      
+  marginTop: 15,      
   marginBottom: 12,   
   textAlign: 'center',
   color: '#7B2EFF',
-  fontWeight: '700',
+  fontWeight: '300',
 },
+linkBold: {
+    fontWeight: '800',
+    fontSize: 12,
+  },
 
 
 });

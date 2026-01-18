@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getTemplatesByType, PageType, TemplateItem } from '../data/templates';
+import { getTemplatesByType, PageType, TemplateItem } from '../../data/templates';
 
 function TemplatePreview({ variant }: { variant: TemplateItem['previewVariant'] }) {
   if (variant === 'survey_basic') {
