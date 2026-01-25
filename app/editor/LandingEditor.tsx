@@ -39,6 +39,7 @@ export default function LandingEditorView({
       )}
       emptyText="Start building your Landing page"
       onFinish={vm.onFinish}
+      pageId={vm.pageId}
     />
   );
 }

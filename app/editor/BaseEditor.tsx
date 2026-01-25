@@ -3,10 +3,10 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, T
 import DraggableFlatList, { RenderItemParams } from "react-native-draggable-flatlist";
 
 import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
+import { useRouter } from "expo-router";
 import PublishFlow from "../../components/PublishFlow";
-
-import { useLocalSearchParams } from "expo-router";
 import type { BaseItem, EditorFinishAction } from "./editorTypes";
+
 
 
 
@@ -14,6 +14,7 @@ import type { BaseItem, EditorFinishAction } from "./editorTypes";
 type Props<TItem extends BaseItem> = {
   blocks: TItem[];
   setBlocks: React.Dispatch<React.SetStateAction<TItem[]>>;
+  pageId?: string;
 
   readOnly?: boolean;
   showAddMenu: boolean;
@@ -50,15 +51,13 @@ export default function BaseEditor<TItem extends BaseItem>({
   renderAddMenu,
   emptyText = "Start building your page",
   onFinish,
+  pageId,
 }: Props<TItem>) {
 
-const params = useLocalSearchParams<{
-  pageId?: string;
-  preview?: string;
-}>();
-  
-const forcedPreview = params.preview === "1";
-const pageId = params.pageId;
+const forcedPreview = false;
+const router = useRouter();
+
+
 
 const vm = useBaseEditorViewModel<TItem>({
   pageId,
@@ -211,6 +210,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
                     style={styles.modalItem}
                     onPress={() => {
                       vm.closeFinish();
+                      vm.handleFinish("publish");
                       vm.openPublishChoices()
 
                     }}
@@ -245,7 +245,10 @@ const isPreview = forcedPreview || vm.mode === "preview";
           }}
           onCopy={vm.onCopy}
           onShare={vm.onShare}
-          onConfirm={vm.confirmPublish}
+          onConfirm={() => {
+  vm.confirmPublish();
+  router.replace("/dashboard");
+}}
           onCloseShare={vm.closeShare}
         />
       </View>

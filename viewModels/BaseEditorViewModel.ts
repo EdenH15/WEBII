@@ -85,12 +85,16 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
    * Generates a public link and opens the Share dialog.
    */
   const publishViaLink = () => {
-    if (!pageId) return; // no page ID yet
-    const link = makePublicPageUrl(pageId);
-    setPublishOpen(false);
-    setShareValue(link);
-    setShareOpen(true);
-  };
+    console.log("🔵 publishViaLink clicked");
+  console.log("🔵 pageId from params:", pageId);
+  if (!pageId) return;
+
+  const link = makePublicPageUrl(pageId);
+  setPublishOpen(false);
+  setShareValue(link);
+  setShareOpen(true);
+};
+
 
   /**
    * Same as publishViaLink,but logically separated for QR flow.
@@ -106,11 +110,12 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   /**
    * Confirms publish after the user has copied/shared the link.
    */
-  const confirmPublish = () => {
-    setShareOpen(false);
-    setShareValue(null);
-    onFinish?.("publish");
-  };
+const confirmPublish = () => {
+  setShareOpen(false);
+  setShareValue(null);
+  onFinish?.("publish");
+};
+
 
 
   /* --------------- SHARE --------------- */
