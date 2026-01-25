@@ -427,5 +427,6 @@ export function useSurveyEditorViewModel({
     addMenuItems,
     renderItem,
     onFinish,
+    pageId: stablePageId,
   };
 }

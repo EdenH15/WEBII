@@ -545,6 +545,7 @@ if (item.type === 'media') {
       renderAddMenu={renderAddMenu}
       emptyText="Start building your survey"
       onFinish={onFinish}
+      pageId={stablePageId}
     />
   );
 }

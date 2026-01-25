@@ -125,8 +125,11 @@ export function useLandingEditorViewModel({
     };
 
     await savePage(pageToSave);
+     console.log("🟢 savePage finished for:", stablePageId);
+    if (action === "draft") {
+    router.replace("/dashboard");
+    }
 
-    router.replace("/dashboard"); // Navigate back after save
   };
 
   /* ----------- ADD BLOCKS ----------- */
@@ -418,5 +421,6 @@ export function useLandingEditorViewModel({
     addMenuItems,
     renderItem,
     onFinish,
+    pageId: stablePageId,
   };
 }
