@@ -1,15 +1,23 @@
 import React from "react";
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import DraggableFlatList, { RenderItemParams } from "react-native-draggable-flatlist";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import DraggableFlatList, {
+  RenderItemParams,
+} from "react-native-draggable-flatlist";
 
 import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
 import { useRouter } from "expo-router";
 import PublishFlow from "../../components/PublishFlow";
 import type { BaseItem, EditorFinishAction } from "./editorTypes";
-
-
-
-
 
 type Props<TItem extends BaseItem> = {
   blocks: TItem[];
@@ -19,7 +27,6 @@ type Props<TItem extends BaseItem> = {
   readOnly?: boolean;
   showAddMenu: boolean;
   setShowAddMenu: React.Dispatch<React.SetStateAction<boolean>>;
-
 
   renderItem: (args: {
     item: TItem;
@@ -35,11 +42,7 @@ type Props<TItem extends BaseItem> = {
   onFinish?: (action: EditorFinishAction) => void;
 };
 
-
-
-
 export default function BaseEditor<TItem extends BaseItem>({
-  
   blocks,
   setBlocks,
   readOnly = false,
@@ -53,22 +56,18 @@ export default function BaseEditor<TItem extends BaseItem>({
   onFinish,
   pageId,
 }: Props<TItem>) {
+  const forcedPreview = false;
+  const router = useRouter();
 
-const forcedPreview = false;
-const router = useRouter();
-
-
-
-const vm = useBaseEditorViewModel<TItem>({
-  pageId,
-  onFinish,
-  setBlocks,
-  onCopySuccess: () => {
-    Alert.alert("Copied", "Copied to clipboard");
-  },
-});
-const isPreview = forcedPreview || vm.mode === "preview";
-
+  const vm = useBaseEditorViewModel<TItem>({
+    pageId,
+    onFinish,
+    setBlocks,
+    onCopySuccess: () => {
+      Alert.alert("Copied", "Copied to clipboard");
+    },
+  });
+  const isPreview = forcedPreview || vm.mode === "preview";
 
   const keyboardOffset = Platform.select({ ios: 90, android: 0, default: 0 });
 
@@ -89,7 +88,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
           {!isPreview && (
             <TouchableOpacity
               style={styles.addTopButton}
-              onPress={() =>setShowAddMenu(true)}
+              onPress={() => setShowAddMenu(true)}
               activeOpacity={0.9}
             >
               <Text style={styles.addTopButtonText}>+ Add block</Text>
@@ -115,7 +114,11 @@ const isPreview = forcedPreview || vm.mode === "preview";
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.canvasContent}
-                renderItem={({ item, drag, isActive }: RenderItemParams<TItem>) =>
+                renderItem={({
+                  item,
+                  drag,
+                  isActive,
+                }: RenderItemParams<TItem>) =>
                   renderItem({
                     item,
                     drag,
@@ -141,7 +144,6 @@ const isPreview = forcedPreview || vm.mode === "preview";
             >
               <Text style={styles.secondaryBtnText}>
                 {isPreview ? "Back to Edit" : "Preview"}
-
               </Text>
             </TouchableOpacity>
 
@@ -159,7 +161,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
         <Modal transparent animationType="fade" visible={showAddMenu}>
           <TouchableOpacity
             style={styles.modalOverlay}
-            onPress={() =>setShowAddMenu(false)}
+            onPress={() => setShowAddMenu(false)}
             activeOpacity={1}
           >
             <KeyboardAvoidingView
@@ -169,7 +171,10 @@ const isPreview = forcedPreview || vm.mode === "preview";
             >
               <ScrollView
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  justifyContent: "center",
+                }}
               >
                 <View style={styles.modalBox}>
                   <Text style={styles.modalTitle}>Add a block</Text>
@@ -194,10 +199,15 @@ const isPreview = forcedPreview || vm.mode === "preview";
             >
               <ScrollView
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  justifyContent: "center",
+                }}
               >
                 <View style={styles.modalBox}>
-                  <Text style={styles.modalTitle}>What would you like to do?</Text>
+                  <Text style={styles.modalTitle}>
+                    What would you like to do?
+                  </Text>
 
                   <TouchableOpacity
                     style={styles.modalItem}
@@ -211,8 +221,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
                     onPress={() => {
                       vm.closeFinish();
                       vm.handleFinish("publish");
-                      vm.openPublishChoices()
-
+                      vm.openPublishChoices();
                     }}
                   >
                     <Text style={styles.modalItemText}>Publish</Text>
@@ -228,6 +237,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
           publishVisible={vm.publishOpen}
           shareVisible={vm.shareOpen}
           shareValue={vm.shareValue}
+          shareMode={vm.shareMode}
           onClosePublish={() => vm.closePublishChoices()}
           onPublishViaLink={() => {
             try {
@@ -235,7 +245,7 @@ const isPreview = forcedPreview || vm.mode === "preview";
             } catch {
               Alert.alert("Error", "Missing pageId");
             }
-          }}         
+          }}
           onPublishViaQR={() => {
             try {
               vm.publishViaQR();
@@ -246,9 +256,9 @@ const isPreview = forcedPreview || vm.mode === "preview";
           onCopy={vm.onCopy}
           onShare={vm.onShare}
           onConfirm={() => {
-  vm.confirmPublish();
-  router.replace("/dashboard");
-}}
+            vm.confirmPublish();
+            router.replace("/dashboard");
+          }}
           onCloseShare={vm.closeShare}
         />
       </View>
@@ -336,8 +346,6 @@ export function BlockShell({
     </View>
   );
 }
-
-
 
 export const styles = StyleSheet.create({
   container: {

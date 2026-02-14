@@ -1,10 +1,21 @@
-import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
+import React, { useRef } from "react";
+import {
+  Alert,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import QRCode from "react-native-qrcode-svg";
 
 type PublishFlowProps = {
   publishVisible: boolean;
   shareVisible: boolean;
   shareValue: string | null;
+  shareMode: "link" | "qr";
 
   onClosePublish: () => void;
   onPublishViaLink: () => void;
@@ -19,6 +30,7 @@ export default function PublishFlow({
   publishVisible,
   shareVisible,
   shareValue,
+  shareMode,
   onClosePublish,
   onPublishViaLink,
   onPublishViaQR,
@@ -27,6 +39,75 @@ export default function PublishFlow({
   onConfirm,
   onCloseShare,
 }: PublishFlowProps) {
+  const qrRef = useRef<any>(null);
+
+  const shareQrImage = async () => {
+    if (!shareValue || shareValue.trim().length === 0) {
+      Alert.alert(
+        "QR not ready",
+        "Link is still generating. Try again in a moment.",
+      );
+      return;
+    }
+
+    const node = qrRef.current;
+    if (!node || typeof node.toDataURL !== "function") {
+      Alert.alert("QR not ready", "QR code is still rendering. Try again.");
+      return;
+    }
+
+    const dir = FileSystem.cacheDirectory;
+    if (!dir) {
+      Alert.alert("Sharing error", "No cache directory available.");
+      return;
+    }
+
+    const fileUri = dir + `webii-qr-${Date.now()}.png`;
+
+    try {
+      // convert callback -> promise so we can await
+      const base64 = await new Promise<string>((resolve, reject) => {
+        try {
+          node.toDataURL((data: string) => {
+            if (!data) reject(new Error("Empty QR data"));
+            else resolve(data);
+          });
+        } catch (e) {
+          reject(e);
+        }
+      });
+
+      await FileSystem.writeAsStringAsync(fileUri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      const available = await Sharing.isAvailableAsync();
+      if (!available) {
+        Alert.alert(
+          "Sharing not available",
+          "This device can't open the share sheet.",
+        );
+        return;
+      }
+
+      await Sharing.shareAsync(fileUri, {
+        mimeType: "image/png",
+        dialogTitle: "Share QR",
+        UTI: "public.png",
+      });
+    } catch (e) {
+      console.log("Share QR failed:", e);
+      Alert.alert(
+        "Sharing failed",
+        "Couldn't share the QR image. Please try again.",
+      );
+    } finally {
+      // cleanup temp file (safe even if it doesn't exist)
+      try {
+        await FileSystem.deleteAsync(fileUri, { idempotent: true });
+      } catch {}
+    }
+  };
 
   return (
     <>
@@ -37,26 +118,34 @@ export default function PublishFlow({
             style={StyleSheet.absoluteFill}
             activeOpacity={1}
             onPress={onClosePublish}
-            />
+          />
 
           <View style={styles.menuBox}>
-            <TouchableOpacity style={styles.closeX} onPress={onClosePublish} hitSlop={10}>
+            <TouchableOpacity
+              style={styles.closeX}
+              onPress={onClosePublish}
+              hitSlop={10}
+            >
               <Text style={styles.closeXText}>✕</Text>
             </TouchableOpacity>
+
             <View style={styles.header}>
-              <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
+              <Text style={[styles.menuItemText, { textAlign: "center" }]}>
                 How would you like to publish?
               </Text>
             </View>
 
-            <TouchableOpacity style={styles.menuItem} onPress={onPublishViaLink}>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={onPublishViaLink}
+            >
               <Text style={styles.menuItemText}>Publish via Link</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-                style={[styles.menuItem, { borderBottomWidth: 0 }]}
-                onPress={onPublishViaQR}
-                >
+              style={[styles.menuItem, { borderBottomWidth: 0 }]}
+              onPress={onPublishViaQR}
+            >
               <Text style={styles.menuItemText}>Publish via QR</Text>
             </TouchableOpacity>
           </View>
@@ -71,44 +160,83 @@ export default function PublishFlow({
             activeOpacity={1}
             onPress={onCloseShare}
           />
+
           <View style={styles.menuBox}>
-            <TouchableOpacity style={styles.closeX} onPress={onCloseShare} hitSlop={10}>
+            <TouchableOpacity
+              style={styles.closeX}
+              onPress={onCloseShare}
+              hitSlop={10}
+            >
               <Text style={styles.closeXText}>✕</Text>
             </TouchableOpacity>
 
             <View style={styles.resultHeader}>
-              <Text style={[styles.menuItemText, { textAlign: 'center' }]}>
+              <Text style={[styles.menuItemText, { textAlign: "center" }]}>
                 Your share is ready
               </Text>
             </View>
 
-            <View style={{ padding: 16 }}>
-              <Text
-                selectable
-                style={{
-                  textAlign: 'center',
-                  fontWeight: '700',
-                  marginBottom: 12,
-                }}
-              >
-                {shareValue}
-              </Text>
+            <View style={{ padding: 16, alignItems: "center" }}>
+              {shareMode === "qr" ? (
+                <>
+                  <Text style={{ fontWeight: "700", marginBottom: 12 }}>
+                    Scan to open
+                  </Text>
+
+                  {!!shareValue && shareValue.trim().length > 0 ? (
+                    <QRCode
+                      value={shareValue}
+                      size={180}
+                      getRef={(c) => (qrRef.current = c)}
+                    />
+                  ) : (
+                    <Text style={{ fontWeight: "700", marginBottom: 12 }}>
+                      Generating link…
+                    </Text>
+                  )}
+
+                  {!!shareValue && (
+                    <Text
+                      selectable
+                      style={{
+                        marginTop: 12,
+                        textAlign: "center",
+                        fontWeight: "700",
+                      }}
+                    >
+                      {shareValue}
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <Text
+                  selectable
+                  style={{
+                    textAlign: "center",
+                    fontWeight: "700",
+                    marginBottom: 12,
+                  }}
+                >
+                  {shareValue}
+                </Text>
+              )}
 
               <TouchableOpacity style={styles.menuItem} onPress={onCopy}>
-                <Text style={styles.menuItemText}>Copy</Text>
+                <Text style={styles.menuItemText}>Copy link</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.menuItem} onPress={onShare}>
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={shareMode === "qr" ? shareQrImage : onShare}
+              >
                 <Text style={styles.menuItemText}>Share</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.menuItem, { borderBottomWidth: 0 }]}
                 onPress={onConfirm}
-                >
-                <Text
-                  style={[styles.menuItemText, { textAlign: 'center' }]}
-                >
+              >
+                <Text style={[styles.menuItemText, { textAlign: "center" }]}>
                   OK
                 </Text>
               </TouchableOpacity>
@@ -123,61 +251,58 @@ export default function PublishFlow({
 const styles = StyleSheet.create({
   menuOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0,0,0,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 24,
   },
   menuBox: {
-    width: '100%',
+    width: "100%",
     maxWidth: 360,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: "rgba(255,255,255,0.95)",
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.22)',
+    borderColor: "rgba(123,46,255,0.22)",
   },
   header: {
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.06)',
+    borderBottomColor: "rgba(0,0,0,0.06)",
   },
   resultHeader: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.06)',
+    borderBottomColor: "rgba(0,0,0,0.06)",
   },
   menuItem: {
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.06)',
+    borderBottomColor: "rgba(0,0,0,0.06)",
   },
   menuItemText: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#2D1B69',
+    fontWeight: "800",
+    color: "#2D1B69",
   },
   closeX: {
-  position: 'absolute',
-  top: 10,
-  right: 10,
-  width: 34,
-  height: 34,
-  borderRadius: 12,
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: 'rgba(255,255,255,0.9)',
-  borderWidth: 1,
-  borderColor: 'rgba(0,0,0,0.08)',
-  zIndex: 50,
-},
-closeXText: {
-  fontSize: 16,
-  fontWeight: '900',
-  color: '#2D1B69',
-},
-
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.9)",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    zIndex: 50,
+  },
+  closeXText: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#2D1B69",
+  },
 });
-
-

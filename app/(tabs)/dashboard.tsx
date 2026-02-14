@@ -1,35 +1,33 @@
-import { useDashboardViewModel } from '@/viewModels/dashboardViewModel';
-import { useRouter } from 'expo-router';
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-
-export const options = {
-  headerShown: false,
-};
+import { useDashboardViewModel } from "@/viewModels/dashboardViewModel";
+import { useRouter } from "expo-router";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const vm = useDashboardViewModel(
-    () => router.replace('/'),
-    (path) => router.push(path as any)
+    () => router.replace("/"),
+    (path) => router.push(path as any),
   );
 
   if (vm.loading) {
     return (
-      <View style={styles.container}>
-        <Text style={{ textAlign: 'center', marginTop: 100 }}>Loading…</Text>
+      <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+        <Text style={{ textAlign: "center", marginTop: 100 }}>Loading…</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
       {/* Logout */}
       <TouchableOpacity
         onPress={vm.logout}
         activeOpacity={0.8}
-        style={styles.logoutBtn}
+        style={[styles.logoutBtn, { top: insets.top + 8 }]}
       >
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
@@ -43,21 +41,21 @@ export default function DashboardScreen() {
       <Text style={styles.title}>Your Dashboard</Text>
       <Text style={styles.subtitle}>All your pages in one place</Text>
 
-      {vm.role === 'creator' && (
-        <Text style={{ textAlign: 'center', marginBottom: 12 }}>
+      {vm.role === "creator" && (
+        <Text style={{ textAlign: "center", marginBottom: 12 }}>
           Pages loaded: {vm.pages.length}
         </Text>
       )}
 
       {/* Creator: create new */}
-      {vm.role === 'creator' && (
+      {vm.role === "creator" && (
         <TouchableOpacity style={styles.primaryButton} onPress={vm.goCreateNew}>
           <Text style={styles.primaryButtonText}>+ Create new page</Text>
         </TouchableOpacity>
       )}
 
       {/* Drafts */}
-      {vm.role === 'creator' && (
+      {vm.role === "creator" && (
         <View style={{ marginTop: 16 }}>
           <TouchableOpacity
             style={styles.folderCard}
@@ -87,11 +85,11 @@ export default function DashboardScreen() {
       </TouchableOpacity>
 
       {/* Team section */}
-      {vm.role === 'creator' && (
+      {vm.role === "creator" && (
         <>
           <TouchableOpacity style={styles.teamToggle} onPress={vm.toggleTeam}>
             <Text style={styles.teamToggleText}>
-              Team Access {vm.teamOpen ? '▾' : '▸'}
+              Team Access {vm.teamOpen ? "▾" : "▸"}
             </Text>
           </TouchableOpacity>
 
@@ -119,73 +117,71 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFEFFF',
+    backgroundColor: "#FFEFFF",
     padding: 24,
-    paddingTop: 48,
   },
   logoText: {
     fontSize: 38,
-    fontWeight: '800',
+    fontWeight: "800",
     marginBottom: 6,
-    textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.2)',
+    textAlign: "center",
+    textShadowColor: "rgba(0,0,0,0.2)",
     textShadowOffset: { width: 2, height: 2 },
     textShadowRadius: 2,
   },
-  web: { color: '#FFD84D' },
-  ii: { color: '#7B2EFF' },
+  web: { color: "#FFD84D" },
+  ii: { color: "#7B2EFF" },
 
-  title: { fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 8 },
-  subtitle: { textAlign: 'center', color: '#666', marginBottom: 16 },
+  title: { fontSize: 22, fontWeight: "800", textAlign: "center", marginTop: 8 },
+  subtitle: { textAlign: "center", color: "#666", marginBottom: 16 },
 
   primaryButton: {
-    backgroundColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
     paddingVertical: 14,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
-  primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  primaryButtonText: { color: "#fff", fontSize: 16, fontWeight: "800" },
 
   rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
   },
 
   folderCard: {
     padding: 16,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.18)',
+    borderColor: "rgba(123,46,255,0.18)",
     marginBottom: 12,
   },
-  folderTitle: { fontSize: 18, fontWeight: '800' },
-  folderSub: { marginTop: 6, color: '#555' },
+  folderTitle: { fontSize: 18, fontWeight: "800" },
+  folderSub: { marginTop: 6, color: "#555" },
   folderCount: {
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: 'rgba(123,46,255,0.15)',
-    fontWeight: '800',
-    color: '#4B1DB3',
+    backgroundColor: "rgba(123,46,255,0.15)",
+    fontWeight: "800",
+    color: "#4B1DB3",
   },
 
   logoutBtn: {
-    position: 'absolute',
-    top: 16,
+    position: "absolute",
     right: 16,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.25)',
+    borderColor: "rgba(123,46,255,0.25)",
   },
   logoutText: {
-    color: '#7B2EFF',
-    fontWeight: '800',
+    color: "#7B2EFF",
+    fontWeight: "800",
     fontSize: 13,
   },
 
@@ -194,34 +190,34 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   teamToggleText: {
-    fontWeight: '800',
-    color: '#4B1DB3',
+    fontWeight: "800",
+    color: "#4B1DB3",
   },
   teamBox: {
     padding: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.2)',
+    borderColor: "rgba(123,46,255,0.2)",
     marginBottom: 8,
   },
   teamHint: {
     fontSize: 13,
-    color: '#555',
+    color: "#555",
     marginBottom: 8,
   },
   codeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   codeText: {
-    fontWeight: '900',
+    fontWeight: "900",
     letterSpacing: 1,
     fontSize: 16,
   },
   copyText: {
-    fontWeight: '800',
-    color: '#7B2EFF',
+    fontWeight: "800",
+    color: "#7B2EFF",
   },
 });
