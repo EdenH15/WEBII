@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,16 +6,16 @@ import {
   TextStyle,
   TouchableOpacity,
   View,
-} from 'react-native';
-import type { BlockStyle } from '../editorTypes';
-import BlockStyleEditor from './BlockStyleEditor';
+} from "react-native";
+import type { BlockStyle } from "../editorTypes";
+import BlockStyleEditor from "./BlockStyleEditor";
 
 type QuestionKind =
-  | 'yes_no'
-  | 'single_choice'
-  | 'multi_choice'
-  | 'free_text'
-  | 'rating';
+  | "yes_no"
+  | "single_choice"
+  | "multi_choice"
+  | "free_text"
+  | "rating";
 
 type Props = {
   isPreview: boolean;
@@ -57,7 +57,7 @@ export default function QuestionBlock({
   /* ---------------- Preview (fake answers) ---------------- */
 
   const [previewValue, setPreviewValue] = useState<number | number[] | null>(
-    kind === 'multi_choice' ? [] : null
+    kind === "multi_choice" ? [] : null,
   );
 
   const toggleMulti = (idx: number) => {
@@ -65,14 +65,14 @@ export default function QuestionBlock({
     setPreviewValue(
       previewValue.includes(idx)
         ? previewValue.filter((i) => i !== idx)
-        : [...previewValue, idx]
+        : [...previewValue, idx],
     );
   };
 
   /* ---------------- Direction ---------------- */
 
-  const isRTL = style.align === 'right';
-  const isCenter = style.align === 'center';
+  const isRTL = style.align === "right";
+  const isCenter = style.align === "center";
 
   /* ---------------- Styles ---------------- */
 
@@ -81,10 +81,10 @@ export default function QuestionBlock({
       backgroundColor: style.backgroundColor,
       borderRadius: style.borderRadius,
       borderWidth: style.borderOn ? 1 : 0,
-      borderColor: '#eee',
+      borderColor: "#eee",
       padding: 14,
     }),
-    [style]
+    [style],
   );
 
   const innerRadius = Math.max(0, style.borderRadius - 6);
@@ -92,15 +92,15 @@ export default function QuestionBlock({
   const textStyle = useMemo<TextStyle>(
     () => ({
       fontSize: style.fontSize,
-      fontWeight: style.bold ? '800' : '600',
+      fontWeight: style.bold ? "800" : "600",
       color: style.textColor,
       textAlign: style.align,
     }),
-    [style]
+    [style],
   );
 
   const isChoice =
-    kind === 'single_choice' || kind === 'multi_choice' || kind === 'yes_no';
+    kind === "single_choice" || kind === "multi_choice" || kind === "yes_no";
 
   /* ---------------- Render ---------------- */
 
@@ -108,7 +108,7 @@ export default function QuestionBlock({
     <View style={cardStyle}>
       {/* Header */}
       <View style={q.rowBetween}>
-        <Text style={q.kind}>{kind.replace('_', ' ')}</Text>
+        {!isPreview && <Text style={q.kind}>{kind.replace("_", " ")}</Text>}
 
         {!isPreview && (
           <TouchableOpacity onPress={onToggleStyle} style={q.styleBtn}>
@@ -122,7 +122,7 @@ export default function QuestionBlock({
           onPress={onToggleRequired}
           style={[q.reqPill, required && q.reqOn]}
         >
-          <Text>{required ? 'Required ✓' : 'Optional'}</Text>
+          <Text>{required ? "Required ✓" : "Optional"}</Text>
         </TouchableOpacity>
       )}
 
@@ -140,8 +140,8 @@ export default function QuestionBlock({
       {/* Label */}
       {isPreview ? (
         <Text style={[q.previewLabel, textStyle]}>
-          {label || 'Question'}
-          {required && <Text style={{ color: '#7B2EFF' }}> *</Text>}
+          {label || "Question"}
+          {required && <Text style={{ color: "#7B2EFF" }}> *</Text>}
         </Text>
       ) : (
         <TextInput
@@ -153,15 +153,15 @@ export default function QuestionBlock({
       )}
 
       {/* Answers */}
-      {kind === 'free_text' ? (
+      {kind === "free_text" ? (
         <View style={[q.freeTextBox, { borderRadius: innerRadius }]}>
           <Text style={q.freeTextHint}>User will type here…</Text>
         </View>
-      ) : kind === 'rating' ? (
+      ) : kind === "rating" ? (
         <View
           style={[
             q.ratingRow,
-            { flexDirection: isRTL ? 'row-reverse' : 'row' },
+            { flexDirection: isRTL ? "row-reverse" : "row" },
           ]}
         >
           {[1, 2, 3, 4, 5].map((n) => {
@@ -172,7 +172,7 @@ export default function QuestionBlock({
                 onPress={() => setPreviewValue(n)}
                 style={[q.ratingDot, active && q.ratingDotOn]}
               >
-                <Text style={{ color: active ? '#fff' : '#666' }}>{n}</Text>
+                <Text style={{ color: active ? "#fff" : "#666" }}>{n}</Text>
               </TouchableOpacity>
             );
           })}
@@ -181,10 +181,9 @@ export default function QuestionBlock({
         <View style={{ marginTop: 10 }}>
           {options.map((opt, idx) => {
             const selected =
-              kind === 'single_choice'
+              kind === "single_choice"
                 ? previewValue === idx
-                : Array.isArray(previewValue) &&
-                  previewValue.includes(idx);
+                : Array.isArray(previewValue) && previewValue.includes(idx);
 
             return (
               <TouchableOpacity
@@ -193,23 +192,23 @@ export default function QuestionBlock({
                   q.optionRow,
                   {
                     flexDirection: isCenter
-                      ? 'column'
+                      ? "column"
                       : isRTL
-                      ? 'row-reverse'
-                      : 'row',
-                    justifyContent: isCenter ? 'center' : 'flex-start',
-                    alignItems: 'center',
+                        ? "row-reverse"
+                        : "row",
+                    justifyContent: isCenter ? "center" : "flex-start",
+                    alignItems: "center",
                   },
                 ]}
                 onPress={() => {
-                  if (kind === 'single_choice') setPreviewValue(idx);
-                  if (kind === 'multi_choice') toggleMulti(idx);
+                  if (kind === "single_choice") setPreviewValue(idx);
+                  if (kind === "multi_choice") toggleMulti(idx);
                 }}
               >
                 <View
                   style={[
                     q.selector,
-                    kind === 'single_choice' && q.radio,
+                    kind === "single_choice" && q.radio,
                     selected && q.selectorOn,
                   ]}
                 />
@@ -224,16 +223,16 @@ export default function QuestionBlock({
                   />
                 )}
 
-                {!isPreview && kind !== 'yes_no' && options.length > 1 && (
+                {!isPreview && kind !== "yes_no" && options.length > 1 && (
                   <TouchableOpacity onPress={() => onRemoveOption(idx)}>
-                    <Text style={{ color: '#B00020' }}>✕</Text>
+                    <Text style={{ color: "#B00020" }}>✕</Text>
                   </TouchableOpacity>
                 )}
               </TouchableOpacity>
             );
           })}
 
-          {!isPreview && kind !== 'yes_no' && (
+          {!isPreview && kind !== "yes_no" && (
             <TouchableOpacity onPress={onAddOption} style={q.addOptionBtn}>
               <Text style={q.addOptionText}>+ Add option</Text>
             </TouchableOpacity>
@@ -248,17 +247,17 @@ export default function QuestionBlock({
 
 const q = StyleSheet.create({
   rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
-  kind: { fontWeight: '800' },
+  kind: { fontWeight: "800" },
 
   styleBtn: {
     padding: 6,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
 
   reqPill: {
@@ -266,31 +265,31 @@ const q = StyleSheet.create({
     padding: 6,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#ddd',
-    alignSelf: 'flex-start',
+    borderColor: "#ddd",
+    alignSelf: "flex-start",
   },
   reqOn: {
-    backgroundColor: '#F3ECFF',
-    borderColor: '#7B2EFF',
+    backgroundColor: "#F3ECFF",
+    borderColor: "#7B2EFF",
   },
 
   paletteBox: {
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     borderRadius: 12,
     padding: 10,
   },
 
   previewLabel: {
     marginTop: 10,
-    fontWeight: '800',
+    fontWeight: "800",
   },
 
   labelInput: {
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     padding: 10,
   },
 
@@ -303,22 +302,22 @@ const q = StyleSheet.create({
     width: 18,
     height: 18,
     borderWidth: 2,
-    borderColor: '#999',
+    borderColor: "#999",
     borderRadius: 4,
   },
   radio: {
     borderRadius: 9,
   },
   selectorOn: {
-    backgroundColor: '#7B2EFF',
-    borderColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
+    borderColor: "#7B2EFF",
   },
 
   optionText: { flex: 1 },
   optionInput: {
     flex: 1,
     borderBottomWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
   },
 
   addOptionBtn: {
@@ -326,17 +325,17 @@ const q = StyleSheet.create({
     padding: 8,
   },
   addOptionText: {
-    color: '#7B2EFF',
-    fontWeight: '800',
+    color: "#7B2EFF",
+    fontWeight: "800",
   },
 
   freeTextBox: {
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     padding: 12,
   },
-  freeTextHint: { color: '#666' },
+  freeTextHint: { color: "#666" },
 
   ratingRow: {
     gap: 10,
@@ -347,12 +346,12 @@ const q = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#ccc',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#ccc",
+    alignItems: "center",
+    justifyContent: "center",
   },
   ratingDotOn: {
-    backgroundColor: '#7B2EFF',
-    borderColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
+    borderColor: "#7B2EFF",
   },
 });

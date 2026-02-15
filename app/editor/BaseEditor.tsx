@@ -56,7 +56,7 @@ export default function BaseEditor<TItem extends BaseItem>({
   onFinish,
   pageId,
 }: Props<TItem>) {
-  const forcedPreview = false;
+  const forcedPreview = !!readOnly;
   const router = useRouter();
 
   const vm = useBaseEditorViewModel<TItem>({
@@ -109,8 +109,10 @@ export default function BaseEditor<TItem extends BaseItem>({
               <DraggableFlatList<TItem>
                 data={blocks}
                 keyExtractor={(item) => item.id}
-                onDragEnd={({ data }) => vm.reorderBlocks(data)}
-                activationDistance={8}
+                onDragEnd={
+                  isPreview ? undefined : ({ data }) => vm.reorderBlocks(data)
+                }
+                activationDistance={isPreview ? 9999 : 8}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.canvasContent}
@@ -158,7 +160,11 @@ export default function BaseEditor<TItem extends BaseItem>({
         )}
 
         {/* ---------------- ADD BLOCK MODAL ---------------- */}
-        <Modal transparent animationType="fade" visible={showAddMenu}>
+        <Modal
+          transparent
+          animationType="fade"
+          visible={!isPreview && showAddMenu}
+        >
           <TouchableOpacity
             style={styles.modalOverlay}
             onPress={() => setShowAddMenu(false)}
