@@ -1,12 +1,17 @@
-import * as Clipboard from 'expo-clipboard';
-import { onAuthStateChanged } from 'firebase/auth';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Share } from 'react-native';
+import * as Clipboard from "expo-clipboard";
+import { onAuthStateChanged } from "firebase/auth";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Share } from "react-native";
 
 import { makePublicPageUrl } from "@/utils/publicLinks";
-import { auth } from '../services/firebase';
-import { deletePage, duplicatePage, listenPagesForUser, publishPage, renamePage } from '../services/pagesService';
-
+import { auth } from "../services/firebase";
+import {
+  deletePage,
+  duplicatePage,
+  listenPagesForUser,
+  publishPage,
+  renamePage,
+} from "../services/pagesService";
 
 /**
  * ViewModel for the Drafts screen.
@@ -15,7 +20,7 @@ import { deletePage, duplicatePage, listenPagesForUser, publishPage, renamePage 
 export function useDraftsViewModel(
   onNavigateToEditor: (id: string) => void,
   onNavigateToPublished: () => void,
-  onNavigateToDashboard: () => void
+  onNavigateToDashboard: () => void,
 ) {
   // All pages belonging to the current user
   const [pages, setPages] = useState<any[]>([]);
@@ -41,6 +46,7 @@ export function useDraftsViewModel(
   // Stores the link that will be copied or shared
   const [shareValue, setShareValue] = useState<string | null>(null);
 
+  const [shareMode, setShareMode] = useState<"link" | "qr">("link");
 
   /* ---------------- Load Pages ------------------ */
 
@@ -68,7 +74,7 @@ export function useDraftsViewModel(
         (e) => {
           setLoading(false);
           Alert.alert("Load failed", String(e));
-        }
+        },
       );
 
       return () => unsub();
@@ -77,17 +83,15 @@ export function useDraftsViewModel(
     return () => unsubAuth();
   }, []);
 
-
   /* ---------------- Computed ------------------ */
 
   /**
    * Returns only drafts (status === "draft").
    */
   const drafts = useMemo(
-    () => pages.filter((p) => p.status === 'draft'),
-    [pages]
+    () => pages.filter((p) => p.status === "draft"),
+    [pages],
   );
-
 
   /* ---------------- Menu ------------------ */
 
@@ -107,7 +111,6 @@ export function useDraftsViewModel(
     setSelectedId(null);
   };
 
-
   /* ---------------- Actions ------------------ */
 
   /**
@@ -126,12 +129,12 @@ export function useDraftsViewModel(
     if (!selectedId) return;
 
     Alert.prompt(
-      'Rename draft',
-      'Enter a new name',
+      "Rename draft",
+      "Enter a new name",
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Save',
+          text: "Save",
           onPress: async (text?: string) => {
             if (!text) return;
 
@@ -140,15 +143,15 @@ export function useDraftsViewModel(
             // Update UI
             setPages((prev) =>
               prev.map((p) =>
-                p.id === selectedId ? { ...p, title: text } : p
-              )
+                p.id === selectedId ? { ...p, title: text } : p,
+              ),
             );
 
             closeMenu();
           },
         },
       ],
-      'plain-text'
+      "plain-text",
     );
   };
 
@@ -175,11 +178,11 @@ export function useDraftsViewModel(
     const id = selectedId;
     closeMenu();
 
-    Alert.alert('Delete draft?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert("Delete draft?", "This cannot be undone.", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: 'Delete',
-        style: 'destructive',
+        text: "Delete",
+        style: "destructive",
         onPress: async () => {
           await deletePage(id);
           setPages((prev) => prev.filter((p) => p.id !== id));
@@ -187,7 +190,6 @@ export function useDraftsViewModel(
       },
     ]);
   };
-
 
   /* ---------------- Publish ------------------ */
 
@@ -211,15 +213,16 @@ export function useDraftsViewModel(
   const publishViaLink = async () => {
     if (!publishId) return;
     const link = makePublicPageUrl(publishId);
-  
+
     try {
-      await publishPage(publishId, link); // publish first
+      await publishPage(publishId, link);
       setPages((prev) =>
         prev.map((p) =>
-          p.id === publishId ? { ...p, status: "published", url: link } : p
-        )
+          p.id === publishId ? { ...p, status: "published", url: link } : p,
+        ),
       );
-  
+
+      setShareMode("link");
       closePublishChoice();
       setShareValue(link);
       setShareOpen(true);
@@ -227,11 +230,27 @@ export function useDraftsViewModel(
       Alert.alert("Publish failed", String(e));
     }
   };
-  
-  /**
-   * QR publish behaves the same as normal link publish.
-   */
-  const publishViaQR = publishViaLink;
+
+  const publishViaQR = async () => {
+    if (!publishId) return;
+    const link = makePublicPageUrl(publishId);
+
+    try {
+      await publishPage(publishId, link);
+      setPages((prev) =>
+        prev.map((p) =>
+          p.id === publishId ? { ...p, status: "published", url: link } : p,
+        ),
+      );
+
+      setShareMode("qr");
+      closePublishChoice();
+      setShareValue(link);
+      setShareOpen(true);
+    } catch (e) {
+      Alert.alert("Publish failed", String(e));
+    }
+  };
 
   /**
    * Copies the share link to the clipboard.
@@ -239,7 +258,7 @@ export function useDraftsViewModel(
   const onCopy = async () => {
     if (!shareValue) return;
     await Clipboard.setStringAsync(shareValue);
-    Alert.alert('Copied', 'Copied to clipboard');
+    Alert.alert("Copied", "Copied to clipboard");
   };
 
   /**
@@ -251,7 +270,7 @@ export function useDraftsViewModel(
     try {
       await Share.share({ message: shareValue });
     } catch (e) {
-      Alert.alert('Share failed', String(e));
+      Alert.alert("Share failed", String(e));
     }
   };
 
@@ -275,14 +294,16 @@ export function useDraftsViewModel(
 
       setPages((prev) =>
         prev.map((p) =>
-          p.id === publishId ? { ...p, status: 'published', url: shareValue } : p
-        )
+          p.id === publishId
+            ? { ...p, status: "published", url: shareValue }
+            : p,
+        ),
       );
 
       closeShare();
       onNavigateToPublished();
     } catch (e) {
-      Alert.alert('Publish failed', String(e));
+      Alert.alert("Publish failed", String(e));
     }
   };
 
@@ -293,6 +314,7 @@ export function useDraftsViewModel(
     publishOpen,
     shareOpen,
     shareValue,
+    shareMode,
 
     openMenu,
     closeMenu,

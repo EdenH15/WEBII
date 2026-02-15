@@ -13,7 +13,7 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   pageId?: string;
   onFinish?: (action: EditorFinishAction) => void;
   setBlocks: React.Dispatch<React.SetStateAction<TItem[]>>;
-  onCopySuccess?: () => void;   
+  onCopySuccess?: () => void;
 }) {
   const { pageId, onFinish, setBlocks, onCopySuccess } = params;
 
@@ -25,12 +25,10 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   /** Computed mode string for the UI layer */
   const mode = isPreview ? "preview" : "edit";
 
-
   /* --------------- FINISH MODAL --------------- */
 
   /** Controls the visibility of the Finish modal */
   const [showFinishModal, setShowFinishModal] = useState(false);
-
 
   /* --------------- PUBLISH + SHARE FLOW --------------- */
 
@@ -43,6 +41,7 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   /** Holds the generated public link that will be copied/shared */
   const [shareValue, setShareValue] = useState<string | null>(null);
 
+  const [shareMode, setShareMode] = useState<"link" | "qr">("link");
 
   /* --------------- BLOCK MANAGEMENT --------------- */
 
@@ -54,12 +53,10 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
     setBlocks(newBlocks);
   };
 
-
   /* --------------- PREVIEW --------------- */
 
   /** Toggles between edit mode <-> preview mode */
   const togglePreview = () => setIsPreview((p) => !p);
-
 
   /* --------------- FINISH --------------- */
 
@@ -78,7 +75,6 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
     onFinish?.(action);
   };
 
-
   /* --------------- PUBLISH --------------- */
 
   /**
@@ -86,22 +82,23 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
    */
   const publishViaLink = () => {
     console.log("🔵 publishViaLink clicked");
-  console.log("🔵 pageId from params:", pageId);
-  if (!pageId) return;
+    console.log("🔵 pageId from params:", pageId);
+    if (!pageId) return;
 
-  const link = makePublicPageUrl(pageId);
-  setPublishOpen(false);
-  setShareValue(link);
-  setShareOpen(true);
-};
+    const link = makePublicPageUrl(pageId);
 
+    setShareMode("link"); // ✅ חדש
+    setPublishOpen(false);
+    setShareValue(link);
+    setShareOpen(true);
+  };
 
-  /**
-   * Same as publishViaLink,but logically separated for QR flow.
-   */
   const publishViaQR = () => {
     if (!pageId) return;
+
     const link = makePublicPageUrl(pageId);
+
+    setShareMode("qr"); // ✅ חדש
     setPublishOpen(false);
     setShareValue(link);
     setShareOpen(true);
@@ -110,13 +107,11 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
   /**
    * Confirms publish after the user has copied/shared the link.
    */
-const confirmPublish = () => {
-  setShareOpen(false);
-  setShareValue(null);
-  onFinish?.("publish");
-};
-
-
+  const confirmPublish = () => {
+    setShareOpen(false);
+    setShareValue(null);
+    onFinish?.("publish");
+  };
 
   /* --------------- SHARE --------------- */
 
@@ -152,7 +147,6 @@ const confirmPublish = () => {
     setShareValue(null);
   };
 
-
   /* ------------- RETURN ---------------- */
 
   return {
@@ -162,6 +156,7 @@ const confirmPublish = () => {
     publishOpen,
     shareOpen,
     shareValue,
+    shareMode,
 
     // BLOCKS
     reorderBlocks,

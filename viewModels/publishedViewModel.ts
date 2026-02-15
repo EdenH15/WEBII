@@ -1,12 +1,11 @@
-import * as Clipboard from 'expo-clipboard';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Share } from 'react-native';
+import * as Clipboard from "expo-clipboard";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Share } from "react-native";
 
-import { getSessionForUser } from '@/services/authService';
-import { auth } from '@/services/firebase';
-import { deletePage, loadPagesForUser } from '@/services/pagesService';
+import { getSessionForUser } from "@/services/authService";
+import { auth } from "@/services/firebase";
+import { deletePage, loadPagesForUser } from "@/services/pagesService";
 import { makePublicPageUrl } from "@/utils/publicLinks";
-
 
 export type PublishedPage = {
   id: string;
@@ -15,7 +14,6 @@ export type PublishedPage = {
   updatedAt?: { seconds: number };
 };
 
-
 /**
  * ViewModel for the Published screen.
  * Handles fetching pages, sharing, deleting, and previewing.
@@ -23,7 +21,7 @@ export type PublishedPage = {
  */
 export function usePublishedViewModel(
   onPreview: (id: string) => void,
-  goBack: () => void
+  goBack: () => void,
 ) {
   // Menu state (open/closed)
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,15 +47,15 @@ export function usePublishedViewModel(
   // True if user is a worker (not the owner)
   const [isWorker, setIsWorker] = useState(false);
 
+  const [shareMode, setShareMode] = useState<"link" | "qr">("link");
 
   /**
    * Computed list of published pages only.
    */
   const published = useMemo(
-    () => pages.filter((p) => p.status === 'published'),
-    [pages]
+    () => pages.filter((p) => p.status === "published"),
+    [pages],
   );
-
 
   /**
    * Loads pages for the authenticated user.
@@ -89,7 +87,6 @@ export function usePublishedViewModel(
     return unsub;
   }, []);
 
-
   /* ---------------- Menu Logic ---------------- */
 
   /**
@@ -104,7 +101,6 @@ export function usePublishedViewModel(
    * Closes the menu (does not clear the ID automatically).
    */
   const closeMenu = () => setMenuOpen(false);
-
 
   /* ---------------- Share Options ---------------- */
 
@@ -127,7 +123,6 @@ export function usePublishedViewModel(
     setSelectedId(null);
   };
 
-
   /* ---------------- Share via Link / QR ---------------- */
 
   /**
@@ -136,14 +131,20 @@ export function usePublishedViewModel(
   const publishViaLink = () => {
     if (!selectedId) return;
     const link = makePublicPageUrl(selectedId);
+    setShareMode("link");
     closePublishChoice();
     setShareValue(link);
     setShareOpen(true);
   };
 
-  /** QR share = same link logic */
-  const publishViaQR = publishViaLink;
-
+  const publishViaQR = () => {
+    if (!selectedId) return;
+    const link = makePublicPageUrl(selectedId);
+    setShareMode("qr");
+    closePublishChoice();
+    setShareValue(link);
+    setShareOpen(true);
+  };
 
   /**
    * Copies the share link to clipboard.
@@ -151,7 +152,7 @@ export function usePublishedViewModel(
   const onCopy = async () => {
     if (!shareValue) return;
     await Clipboard.setStringAsync(shareValue);
-    Alert.alert('Copied', 'Copied to clipboard');
+    Alert.alert("Copied", "Copied to clipboard");
   };
 
   /**
@@ -162,7 +163,7 @@ export function usePublishedViewModel(
     try {
       await Share.share({ message: shareValue });
     } catch (e) {
-      Alert.alert('Share failed', String(e));
+      Alert.alert("Share failed", String(e));
     }
   };
 
@@ -170,7 +171,6 @@ export function usePublishedViewModel(
    * Confirms the share flow and closes the panel.
    */
   const onConfirmShare = () => closeShare();
-
 
   /* ---------------- Delete Published Page ---------------- */
 
@@ -183,11 +183,11 @@ export function usePublishedViewModel(
 
     closeMenu();
 
-    Alert.alert('Delete published page?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert("Delete published page?", "This cannot be undone.", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: 'Delete',
-        style: 'destructive',
+        text: "Delete",
+        style: "destructive",
         onPress: async () => {
           await deletePage(id);
           setPages((prev) => prev.filter((p) => p.id !== id));
@@ -195,7 +195,6 @@ export function usePublishedViewModel(
       },
     ]);
   };
-
 
   /* ---------------- Preview ---------------- */
 
@@ -213,7 +212,6 @@ export function usePublishedViewModel(
    */
   const previewFromCard = (id: string) => onPreview(id);
 
-
   return {
     menuOpen,
     selectedId,
@@ -223,7 +221,7 @@ export function usePublishedViewModel(
     pages,
     loading,
     isWorker,
-
+    shareMode,
     published,
 
     openMenu,

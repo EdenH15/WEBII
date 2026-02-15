@@ -29,7 +29,7 @@ export default function PublishedScreen() {
         pathname: "/create-page/editor",
         params: { pageId: id, preview: "1", from: "published" },
       }),
-    () => router.push("/dashboard")
+    () => router.push("/dashboard"),
   );
 
   const renderItem = ({ item }: { item: PublishedPage }) => (
@@ -158,6 +158,7 @@ export default function PublishedScreen() {
         publishVisible={vm.publishOpen}
         shareVisible={vm.shareOpen}
         shareValue={vm.shareValue}
+        shareMode={vm.shareMode}
         onClosePublish={vm.closePublishChoice}
         onPublishViaLink={vm.publishViaLink}
         onPublishViaQR={vm.publishViaQR}
