@@ -27,6 +27,14 @@ export default function RootLayout() {
 
             {/* Tabs group (WITH TABS) */}
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="modal-pick-location"
+              options={{
+                presentation: "modal",
+                headerShown: true,
+                title: "Pick location",
+              }}
+            />
 
             {/* אם יש לך מודאל גלובלי אמיתי */}
             <Stack.Screen
