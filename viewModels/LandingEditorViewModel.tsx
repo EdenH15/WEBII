@@ -12,10 +12,16 @@ import { defaultBlockStyle } from "../app/editor/editorTypes";
 
 import ContentBlock from "../app/editor/blocks/ContentBlock";
 import LinksBlock, { LinkItem } from "../app/editor/blocks/LinksBlock";
-import MediaBlock, { MediaKind, MediaShape } from "../app/editor/blocks/MediaBlock";
+import MediaBlock, {
+  MediaKind,
+  MediaShape,
+} from "../app/editor/blocks/MediaBlock";
 import TitleBlock from "../app/editor/blocks/TitleBlock";
 
 import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
+import LocationBlock, {
+  LocationValue,
+} from "../app/editor/blocks/LocationBlock";
 
 /* TYPES */
 
@@ -26,6 +32,11 @@ import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
 export type LandingBlock =
   | { id: string; type: "title"; text: string; style: BlockStyle }
   | { id: string; type: "content"; text: string; style: BlockStyle }
+  | {
+      id: string;
+      type: "location";
+      value: LocationValue;
+    }
   | {
       id: string;
       type: "media";
@@ -69,8 +80,8 @@ export function useLandingEditorViewModel({
    */
   const [stablePageId] = useState(
     page?.id ??
-      (globalThis.crypto?.randomUUID?.() ??
-        Math.random().toString(36).slice(2))
+      globalThis.crypto?.randomUUID?.() ??
+      Math.random().toString(36).slice(2),
   );
 
   // All blocks displayed in the editor
@@ -107,9 +118,7 @@ export function useLandingEditorViewModel({
 
     // Public URL only if publishing
     const url =
-      action === "publish"
-        ? makePublicPageUrl(stablePageId)
-        : undefined;
+      action === "publish" ? makePublicPageUrl(stablePageId) : undefined;
 
     // Page object to save to Firestore
     const pageToSave: Page = {
@@ -125,11 +134,10 @@ export function useLandingEditorViewModel({
     };
 
     await savePage(pageToSave);
-     console.log("🟢 savePage finished for:", stablePageId);
+    console.log("🟢 savePage finished for:", stablePageId);
     if (action === "draft") {
-    router.replace("/dashboard");
+      router.replace("/dashboard");
     }
-
   };
 
   /* ----------- ADD BLOCKS ----------- */
@@ -149,6 +157,23 @@ export function useLandingEditorViewModel({
           bold: true,
           fontSize: 24,
           align: "center",
+        },
+      },
+    ]);
+    setShowAddMenu(false);
+  };
+
+  const addLocationBlock = () => {
+    setBlocks((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        type: "location",
+        value: {
+          title: "",
+          address: "",
+          latitude: undefined,
+          longitude: undefined,
         },
       },
     ]);
@@ -229,7 +254,11 @@ export function useLandingEditorViewModel({
     addMenuItems.push({ key: "title", label: "Title", onPress: addTitleBlock });
   }
   if (allowedBlocks.includes("content")) {
-    addMenuItems.push({ key: "content", label: "Content", onPress: addContentBlock });
+    addMenuItems.push({
+      key: "content",
+      label: "Content",
+      onPress: addContentBlock,
+    });
   }
   if (allowedBlocks.includes("media")) {
     addMenuItems.push({
@@ -240,6 +269,13 @@ export function useLandingEditorViewModel({
   }
   if (allowedBlocks.includes("links")) {
     addMenuItems.push({ key: "links", label: "Links", onPress: addLinksBlock });
+  }
+  if (allowedBlocks.includes("location")) {
+    addMenuItems.push({
+      key: "location",
+      label: "Location",
+      onPress: addLocationBlock,
+    });
   }
 
   /* ---------------- RENDER ITEM ---------------- */
@@ -304,14 +340,12 @@ export function useLandingEditorViewModel({
       );
     }
     if (item.type === "links") {
-      return (
-        <LinksBlock
-          isPreview
-          links={item.links}
-          onChange={() => {}}
-        />
-      );
+      return <LinksBlock isPreview links={item.links} onChange={() => {}} />;
     }
+    if (item.type === "location") {
+      return <LocationBlock isPreview value={item.value} onChange={() => {}} />;
+    }
+
     return null;
   };
 
@@ -321,7 +355,7 @@ export function useLandingEditorViewModel({
   const renderEditItem = (
     item: LandingBlock,
     drag: () => void,
-    isActive: boolean
+    isActive: boolean,
   ) => {
     return (
       <BlockCard isActive={isActive}>
@@ -384,9 +418,7 @@ export function useLandingEditorViewModel({
           shape={item.shape}
           x={item.x}
           y={item.y}
-          onChangeMedia={(patch) =>
-            updateBlock(item.id, { ...patch })
-          }
+          onChangeMedia={(patch) => updateBlock(item.id, { ...patch })}
         />
       );
     }
@@ -400,6 +432,18 @@ export function useLandingEditorViewModel({
         />
       );
     }
+    if (item.type === "location") {
+      return (
+        <LocationBlock
+          isPreview={false}
+          value={item.value}
+          onChange={(patch) =>
+            updateBlock(item.id, { value: { ...item.value, ...patch } })
+          }
+        />
+      );
+    }
+    return null;
   };
 
   /**
@@ -407,9 +451,7 @@ export function useLandingEditorViewModel({
    */
   const updateBlock = (id: string, patch: any) => {
     setBlocks((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, ...patch } : b
-      )
+      prev.map((b) => (b.id === id ? { ...b, ...patch } : b)),
     );
   };
 
