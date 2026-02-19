@@ -93,8 +93,10 @@ export default function AnalyticsScreen() {
         <View style={styles.card}>
           <Text style={styles.label}>Responses</Text>
           <Text style={styles.value}>{vm.responsesCount}</Text>
-          <Text style={styles.placeholder}>
-            כאן נציג בהמשך את רשימת התגובות + פילוח תשובות
+          <Text style={styles.placeholder}>votesByQuestion:</Text>
+
+          <Text style={styles.mono}>
+            {JSON.stringify(vm.votesByQuestion, null, 2)}
           </Text>
         </View>
       )}
@@ -213,5 +215,11 @@ const styles = StyleSheet.create({
   placeholder: {
     marginTop: 10,
     opacity: 0.6,
+  },
+  mono: {
+    marginTop: 10,
+    fontFamily: "Courier",
+    fontSize: 12,
+    opacity: 0.8,
   },
 });

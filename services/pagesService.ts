@@ -5,7 +5,9 @@ import {
   getDoc,
   getDocs,
   increment,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -154,5 +156,21 @@ export async function incrementViews(pageId: string) {
     viewsCount: increment(1),
   });
 }
+// pagesService.ts
+export async function loadSurveyResponses(pageId: string, max = 200) {
+  const q = query(
+    collection(db, "pages", pageId, "responses"),
+    orderBy("createdAt", "desc"),
+    limit(max),
+  );
+
+  const snap = await getDocs(q);
+
+  return snap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as any),
+  }));
+}
+
 // incrementPageViews - להוסיף את הפונקציה הזאת כאן
 // submitSurveyResponse ששומר תת־קולקציה responses ומעדכן responsesCount
