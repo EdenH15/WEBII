@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
 import {
-  Alert,
   FlatList,
   Modal,
   StyleSheet,
@@ -133,9 +132,11 @@ export default function PublishedScreen() {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() =>
-                Alert.alert("Analytics", "Analytics screen will be added soon.")
-              }
+              onPress={() => {
+                if (!vm.selectedId) return;
+                vm.closeMenu();
+                router.navigate(`/analytics/${vm.selectedId}` as any);
+              }}
             >
               <Text style={styles.menuItemText}>View analytics</Text>
             </TouchableOpacity>

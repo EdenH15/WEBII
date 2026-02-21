@@ -1,8 +1,22 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
-import { db } from './firebase';
-export type PageStatus = 'draft' | 'published';
-export type PageType = 'landing' | 'survey';
-
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { db } from "./firebase";
+export type PageStatus = "draft" | "published";
+export type PageType = "landing" | "survey";
 
 export interface Page {
   id: string;
@@ -11,15 +25,15 @@ export interface Page {
   type: PageType;
   status: PageStatus;
   blocks: any[];
-  templateId?: string; 
-  url?: string;   
+  templateId?: string;
+  url?: string;
   createdAt?: any;
   updatedAt?: any;
 }
 
 function stripUndefined(obj: Record<string, any>) {
   return Object.fromEntries(
-    Object.entries(obj).filter(([, v]) => v !== undefined)
+    Object.entries(obj).filter(([, v]) => v !== undefined),
   );
 }
 
@@ -36,18 +50,12 @@ export async function savePage(page: Page) {
 }
 
 export async function publishPage(pageId: string, url: string) {
-  const ref = doc(db, 'pages', pageId);
+  const ref = doc(db, "pages", pageId);
   await updateDoc(ref, {
-    status: 'published',
+    status: "published",
     url,
     updatedAt: serverTimestamp(),
   });
-}
-
-
-export async function incrementPageViews(pageId: string) {
-  const ref = doc(collection(db, "pages", pageId, "views"));
-  await setDoc(ref, { createdAt: serverTimestamp() });
 }
 
 export async function submitSurveyResponse(params: {
@@ -66,33 +74,30 @@ export async function submitSurveyResponse(params: {
 }
 
 export async function loadPage(pageId: string): Promise<Page | null> {
-  const ref = doc(db, 'pages', pageId);
+  const ref = doc(db, "pages", pageId);
   const snap = await getDoc(ref);
 
   if (!snap.exists()) return null;
-   return {
+  return {
     id: snap.id,
-    ...(snap.data() as Omit<Page, 'id'>),
+    ...(snap.data() as Omit<Page, "id">),
   };
 }
 
 export async function loadPagesForUser(userId: string): Promise<Page[]> {
-  const q = query(
-    collection(db, 'pages'),
-    where('userId', '==', userId)
-  );
+  const q = query(collection(db, "pages"), where("userId", "==", userId));
 
   const snapshot = await getDocs(q);
-   return snapshot.docs.map(d => ({
+  return snapshot.docs.map((d) => ({
     id: d.id,
-    ...(d.data() as Omit<Page, 'id'>),
+    ...(d.data() as Omit<Page, "id">),
   }));
 }
 
 export function listenPagesForUser(
   userId: string,
   onChange: (pages: Page[]) => void,
-  onError?: (err: any) => void
+  onError?: (err: any) => void,
 ): () => void {
   const q = query(collection(db, "pages"), where("userId", "==", userId));
 
@@ -107,30 +112,30 @@ export function listenPagesForUser(
     },
     (err) => {
       onError?.(err);
-    }
+    },
   );
 
   return unsub;
 }
 
 export async function deletePage(pageId: string) {
-  const ref = doc(db, 'pages', pageId);
+  const ref = doc(db, "pages", pageId);
   await deleteDoc(ref);
 }
 
 export async function renamePage(pageId: string, newTitle: string) {
-  const ref = doc(db, 'pages', pageId);
+  const ref = doc(db, "pages", pageId);
   await updateDoc(ref, { title: newTitle });
 }
 
 export async function duplicatePage(page: Page): Promise<Page> {
-  const ref = doc(collection(db, 'pages'));
+  const ref = doc(collection(db, "pages"));
 
   const newPage: Page = {
     ...page,
     id: ref.id,
     title: `${page.title} (copy)`,
-    status: 'draft',
+    status: "draft",
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -139,9 +144,33 @@ export async function duplicatePage(page: Page): Promise<Page> {
   return newPage;
 }
 
+export async function getPageDoc(pageId: string): Promise<any | null> {
+  const ref = doc(db, "pages", pageId);
+  const snap = await getDoc(ref);
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function incrementViews(pageId: string) {
+  const ref = doc(db, "pages", pageId);
+  await updateDoc(ref, {
+    viewsCount: increment(1),
+  });
+}
+// pagesService.ts
+export async function loadSurveyResponses(pageId: string, max = 200) {
+  const q = query(
+    collection(db, "pages", pageId, "responses"),
+    orderBy("createdAt", "desc"),
+    limit(max),
+  );
+
+  const snap = await getDocs(q);
+
+  return snap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as any),
+  }));
+}
+
 // incrementPageViews - להוסיף את הפונקציה הזאת כאן
 // submitSurveyResponse ששומר תת־קולקציה responses ומעדכן responsesCount
-
-
-
-

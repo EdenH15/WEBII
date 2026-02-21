@@ -226,7 +226,6 @@ export default function BaseEditor<TItem extends BaseItem>({
                     style={styles.modalItem}
                     onPress={() => {
                       vm.closeFinish();
-                      vm.handleFinish("publish");
                       vm.openPublishChoices();
                     }}
                   >

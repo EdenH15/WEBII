@@ -4,22 +4,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 
 import PublicLanding from "@/app/public/PublicLanding";
 import SurveyRespondent from "@/app/public/SurveyRespondent";
-import { loadPage } from "@/services/pagesService";
-
-const VIEWS_ENDPOINT = process.env.EXPO_PUBLIC_INCREMENT_VIEW_URL || "";
-
-async function incrementViewViaFunction(pageId: string) {
-  if (!VIEWS_ENDPOINT) return;
-  try {
-    await fetch(VIEWS_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pageId }),
-    });
-  } catch {
-    // ignore
-  }
-}
+import { incrementViews, loadPage } from "@/services/pagesService";
 
 export default function PublicPageEntry() {
   const params = useLocalSearchParams<{ pageId?: string }>();
@@ -34,6 +19,7 @@ export default function PublicPageEntry() {
   const [loadingText, setLoadingText] = useState("Opening…");
 
   useEffect(() => {
+    console.log("PUBLIC PAGE EFFECT RUN, id =", id);
     if (!id) {
       setError("Missing page id");
       return;
@@ -52,7 +38,9 @@ export default function PublicPageEntry() {
         }
 
         setLoadingText("Counting view…");
-        incrementViewViaFunction(id);
+        incrementViews(id).catch((e) => {
+          console.log("incrementViews failed:", e);
+        });
 
         if (cancelled) return;
 
@@ -98,21 +86,6 @@ export default function PublicPageEntry() {
         >
           <ActivityIndicator />
           <Text style={{ marginTop: 12 }}>{loadingText}</Text>
-
-          {!VIEWS_ENDPOINT ? (
-            <Text
-              style={{
-                marginTop: 8,
-                fontSize: 12,
-                opacity: 0.7,
-                textAlign: "center",
-                paddingHorizontal: 20,
-              }}
-            >
-              Note: EXPO_PUBLIC_INCREMENT_VIEW_URL is not set (views counter
-              won’t increment).
-            </Text>
-          ) : null}
         </View>
       )}
     </>

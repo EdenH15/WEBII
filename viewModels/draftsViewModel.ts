@@ -215,6 +215,10 @@ export function useDraftsViewModel(
     const link = makePublicPageUrl(publishId);
 
     try {
+      console.log("🔵 publishViaLink clicked");
+      console.log("🔵 publishId:", publishId);
+      console.log("🔵 auth uid:", auth.currentUser?.uid);
+      console.log("🔵 link:", link);
       await publishPage(publishId, link);
       setPages((prev) =>
         prev.map((p) =>
@@ -236,6 +240,10 @@ export function useDraftsViewModel(
     const link = makePublicPageUrl(publishId);
 
     try {
+      console.log("🔵 publishViaQR clicked");
+      console.log("🔵 publishId:", publishId);
+      console.log("🔵 auth uid:", auth.currentUser?.uid);
+      console.log("🔵 link:", link);
       await publishPage(publishId, link);
       setPages((prev) =>
         prev.map((p) =>
@@ -290,6 +298,10 @@ export function useDraftsViewModel(
     if (!publishId || !shareValue) return;
 
     try {
+      console.log("🔵 onConfirmPublish clicked");
+      console.log("🔵 publishId:", publishId);
+      console.log("🔵 auth uid:", auth.currentUser?.uid);
+      console.log("🔵 shareValue:", shareValue);
       await publishPage(publishId, shareValue);
 
       setPages((prev) =>

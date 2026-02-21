@@ -1,4 +1,5 @@
 import type { BaseItem, EditorFinishAction } from "@/app/editor/editorTypes";
+import { auth } from "@/services/firebase";
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
@@ -108,8 +109,12 @@ export function useBaseEditorViewModel<TItem extends BaseItem>(params: {
    * Confirms publish after the user has copied/shared the link.
    */
   const confirmPublish = () => {
+    console.log("🟣 confirmPublish clicked");
+    console.log("🟣 pageId:", pageId);
+    console.log("🟣 shareValue:", shareValue);
     setShareOpen(false);
     setShareValue(null);
+    console.log("🟣 auth currentUser uid:", auth.currentUser?.uid);
     onFinish?.("publish");
   };
 
