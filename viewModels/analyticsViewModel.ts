@@ -6,6 +6,7 @@ export function useAnalyticsViewModel(pageId: string) {
   const [error, setError] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
+  const [blocks, setBlocks] = useState<any[]>([]);
   const [type, setType] = useState<"landing" | "survey" | "">("");
   const [viewsCount, setViewsCount] = useState(0);
   const [responsesCount, setResponsesCount] = useState(0);
@@ -23,6 +24,7 @@ export function useAnalyticsViewModel(pageId: string) {
         setError(null);
 
         const page = await getPageDoc(pageId);
+        setBlocks(page?.blocks ?? []);
         if (cancelled) return;
         // ניקוי נתונים קודמים כדי שלא "יישאר" מצב מסקר אחר
         setResponses([]);
@@ -101,5 +103,6 @@ export function useAnalyticsViewModel(pageId: string) {
     responses,
     votesByQuestion,
     conversionPct,
+    blocks,
   };
 }

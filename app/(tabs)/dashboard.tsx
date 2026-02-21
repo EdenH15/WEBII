@@ -1,12 +1,21 @@
+import NotificationSettings from "@/components/NotificationSettings"; // וודאי שיצרת את הקובץ הזה
 import { useDashboardViewModel } from "@/viewModels/dashboardViewModel";
 import { useRouter } from "expo-router";
-import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [settingsVisible, setSettingsVisible] = useState(false);
 
   const vm = useDashboardViewModel(
     () => router.replace("/"),
@@ -23,7 +32,7 @@ export default function DashboardScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-      {/* Logout */}
+      {/* Logout - Top Right */}
       <TouchableOpacity
         onPress={vm.logout}
         activeOpacity={0.8}
@@ -31,6 +40,41 @@ export default function DashboardScreen() {
       >
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
+
+      {/* Settings Gear - Top Left */}
+      <TouchableOpacity
+        onPress={() => setSettingsVisible(true)}
+        activeOpacity={0.8}
+        style={[styles.settingsBtn, { top: insets.top + 8 }]}
+      >
+        <Text style={styles.settingsIcon}>⚙️</Text>
+      </TouchableOpacity>
+
+      {/* Settings Modal */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={settingsVisible}
+        onRequestClose={() => setSettingsVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setSettingsVisible(false)}
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Settings</Text>
+              <TouchableOpacity onPress={() => setSettingsVisible(false)}>
+                <Text style={styles.closeX}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <NotificationSettings />
+
+            <Text style={styles.versionText}>WEBII v1.0.4</Text>
+          </View>
+        </Pressable>
+      </Modal>
 
       {/* Logo */}
       <Text style={styles.logoText}>
@@ -140,6 +184,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: "center",
+    marginBottom: 10,
   },
   primaryButtonText: { color: "#fff", fontSize: 16, fontWeight: "800" },
 
@@ -178,11 +223,68 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.85)",
     borderWidth: 1,
     borderColor: "rgba(123,46,255,0.25)",
+    zIndex: 10,
   },
   logoutText: {
     color: "#7B2EFF",
     fontWeight: "800",
     fontSize: 13,
+  },
+
+  settingsBtn: {
+    position: "absolute",
+    left: 16,
+    padding: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(123,46,255,0.25)",
+    zIndex: 10,
+  },
+  settingsIcon: {
+    fontSize: 18,
+  },
+
+  /* Modal Styles */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  modalContent: {
+    width: "100%",
+    maxWidth: 400,
+    backgroundColor: "white",
+    borderRadius: 24,
+    padding: 24,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#7B2EFF",
+  },
+  closeX: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#999",
+  },
+  versionText: {
+    textAlign: "center",
+    color: "#ccc",
+    fontSize: 10,
+    marginTop: 10,
   },
 
   teamToggle: {
