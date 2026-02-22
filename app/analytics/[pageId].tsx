@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import DonutChart, { DonutChartItem } from "../../components/DonutChart";
 import { useAnalyticsViewModel } from "../../viewModels/analyticsViewModel";
 
 /* ---------------- Types & Helpers ---------------- */
@@ -32,13 +33,17 @@ function getPrettyAnswer(block: any, value: any) {
   if (value == null || value === "") return "—";
   if (block.kind === "free_text" || block.kind === "rating")
     return String(value);
+
   const options =
     block.options ?? (block.kind === "yes_no" ? ["Yes", "No"] : []);
+
   if (block.kind === "multi_choice" && Array.isArray(value)) {
     return value.map((idx: number) => options[idx] ?? String(idx)).join(", ");
   }
+
   const numericIdx = Number(value);
   if (!isNaN(numericIdx) && options[numericIdx]) return options[numericIdx];
+
   return String(value);
 }
 
@@ -63,59 +68,13 @@ function ProgressBar({
   );
 }
 
-interface ChartDataItem {
-  label: string;
-  count: number;
-  color: string;
-}
-
-function SimplePieChart({ data }: { data: ChartDataItem[] }) {
-  const total = data.reduce((sum, item) => sum + item.count, 0);
-  if (total === 0)
-    return <Text style={styles.noDataText}>No data to display</Text>;
-
-  return (
-    <View style={styles.chartContainer}>
-      <View style={styles.donutBase}>
-        {data.map((item, idx) => {
-          const pct = (item.count / total) * 100;
-          if (pct === 0) return null;
-          return (
-            <View
-              key={idx}
-              style={[
-                styles.donutSegment,
-                { backgroundColor: item.color, flex: pct },
-              ]}
-            />
-          );
-        })}
-        <View style={styles.donutHole}>
-          <Text style={styles.totalNumText}>{total}</Text>
-        </View>
-      </View>
-      <View style={styles.legendGrid}>
-        {data.map((item, idx) => (
-          <View key={idx} style={styles.legendItem}>
-            <View
-              style={[styles.legendColor, { backgroundColor: item.color }]}
-            />
-            <Text style={styles.legendText} numberOfLines={1}>
-              {item.label}: {item.count}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 /* ---------------- Screen ---------------- */
 
 export default function AnalyticsScreen() {
   const router = useRouter();
   const { pageId } = useLocalSearchParams<{ pageId: string }>();
   const vm = useAnalyticsViewModel(String(pageId));
+
   const [activeTab, setActiveTab] = React.useState<
     "overview" | "visuals" | "charts" | "responses"
   >("overview");
@@ -131,9 +90,7 @@ export default function AnalyticsScreen() {
 
   // בדף נחיתה מציגים רק Overview ו-Responses. בסקר מציגים את כל הארבע.
   const availableTabs = React.useMemo(() => {
-    if (vm.type === "landing") {
-      return ["overview", "responses"];
-    }
+    if (vm.type === "landing") return ["overview", "responses"];
     return ["overview", "visuals", "charts", "responses"];
   }, [vm.type]);
 
@@ -151,6 +108,7 @@ export default function AnalyticsScreen() {
         <ActivityIndicator color="#7B2EFF" />
       </View>
     );
+
   if (vm.error)
     return (
       <View style={styles.center}>
@@ -167,12 +125,14 @@ export default function AnalyticsScreen() {
         >
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
+
         <View style={styles.titleContainer}>
           <Text style={styles.title}>Analytics</Text>
           <Text style={styles.pageTitle} numberOfLines={1}>
             {String(vm.title || "Untitled")}
           </Text>
         </View>
+
         <View style={{ width: 60 }} />
       </View>
 
@@ -212,6 +172,7 @@ export default function AnalyticsScreen() {
                 <Text style={styles.value}>{vm.responsesCount}</Text>
               </View>
             </View>
+
             <View style={styles.card}>
               <Text style={styles.label}>Conversion Rate</Text>
               <Text style={styles.value}>{vm.conversionPct}%</Text>
@@ -226,15 +187,19 @@ export default function AnalyticsScreen() {
             {activeTab === "visuals" && (
               <>
                 <Text style={styles.sectionTitle}>Data Visualization</Text>
+
                 {(vm.blocks ?? []).filter(isQuestionBlock).map((block: any) => {
                   if (block.kind === "free_text") return null;
-                  let options: string[] =
+
+                  const options: string[] =
                     block.kind === "yes_no"
                       ? ["Yes", "No"]
                       : block.kind === "rating"
                         ? ["1", "2", "3", "4", "5"]
                         : (block.options ?? []);
+
                   const votes = vm.votesByQuestion?.[block.id] ?? {};
+
                   return (
                     <View key={block.id} style={styles.card}>
                       <Text style={styles.questionLabelCentered}>
@@ -243,16 +208,19 @@ export default function AnalyticsScreen() {
                       <Text style={styles.questionTypeTag}>
                         {String(block.kind).replace("_", " ")}
                       </Text>
+
                       {options.map((optLabel: string, idx: number) => {
                         const count =
                           votes[String(idx)] ??
                           votes[idx] ??
                           votes[optLabel] ??
                           0;
+
                         const pct =
                           vm.responsesCount > 0
                             ? (Number(count) / vm.responsesCount) * 100
                             : 0;
+
                         return (
                           <View key={idx} style={{ marginTop: 12 }}>
                             <View style={styles.optionInfo}>
@@ -261,6 +229,7 @@ export default function AnalyticsScreen() {
                                 {pct.toFixed(0)}% ({count})
                               </Text>
                             </View>
+
                             <ProgressBar
                               percentage={pct}
                               color={COLORS[idx % COLORS.length]}
@@ -277,16 +246,20 @@ export default function AnalyticsScreen() {
             {activeTab === "charts" && (
               <>
                 <Text style={styles.sectionTitle}>Advanced Charts</Text>
+
                 {(vm.blocks ?? []).filter(isQuestionBlock).map((block: any) => {
                   if (block.kind === "free_text") return null;
-                  let options: string[] =
+
+                  const options: string[] =
                     block.kind === "yes_no"
                       ? ["Yes", "No"]
                       : block.kind === "rating"
                         ? ["1", "2", "3", "4", "5"]
                         : (block.options ?? []);
+
                   const votes = vm.votesByQuestion?.[block.id] ?? {};
-                  const chartData: ChartDataItem[] = options.map(
+
+                  const chartData: DonutChartItem[] = options.map(
                     (opt: string, i: number) => ({
                       label: opt,
                       count: Number(
@@ -295,13 +268,32 @@ export default function AnalyticsScreen() {
                       color: COLORS[i % COLORS.length],
                     }),
                   );
+
                   return (
                     <View key={block.id} style={styles.card}>
                       <Text style={styles.questionLabelCentered}>
                         {block.label}
                       </Text>
                       <Text style={styles.questionTypeTag}>DISTRIBUTION</Text>
-                      <SimplePieChart data={chartData} />
+
+                      <DonutChart data={chartData} />
+
+                      {/* Legend */}
+                      <View style={styles.legendGrid}>
+                        {chartData.map((item, idx) => (
+                          <View key={idx} style={styles.legendItem}>
+                            <View
+                              style={[
+                                styles.legendColor,
+                                { backgroundColor: item.color },
+                              ]}
+                            />
+                            <Text style={styles.legendText} numberOfLines={1}>
+                              {item.label}: {item.count}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
                     </View>
                   );
                 })}
@@ -334,6 +326,7 @@ export default function AnalyticsScreen() {
                         })}
                       </Text>
                     </View>
+
                     {(vm.blocks ?? []).filter(isQuestionBlock).map((q: any) => (
                       <View key={q.id} style={styles.answerItem}>
                         <Text style={styles.answerLabel}>{q.label}</Text>
@@ -356,6 +349,7 @@ export default function AnalyticsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#FFEFFF", paddingHorizontal: 16 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -372,6 +366,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 2,
   },
+
   statsGrid: { flexDirection: "row", gap: 12, marginBottom: 12 },
   miniCard: {
     flex: 1,
@@ -389,6 +384,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#eee",
   },
+
   label: {
     fontSize: 11,
     fontWeight: "800",
@@ -397,12 +393,14 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   value: { fontSize: 26, fontWeight: "900", color: "#333" },
+
   sectionTitle: {
     fontSize: 18,
     fontWeight: "900",
     marginVertical: 12,
     color: "#444",
   },
+
   questionLabelCentered: {
     fontSize: 16,
     fontWeight: "800",
@@ -419,6 +417,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     opacity: 0.7,
   },
+
   progressContainer: {
     height: 10,
     backgroundColor: "#F0F0F0",
@@ -427,6 +426,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   progressFill: { height: "100%", borderRadius: 5 },
+
   optionInfo: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -434,6 +434,7 @@ const styles = StyleSheet.create({
   },
   optionText: { fontSize: 14, fontWeight: "700", color: "#555" },
   pctText: { fontSize: 13, fontWeight: "900", color: "#7B2EFF" },
+
   tabs: {
     flexDirection: "row",
     backgroundColor: "white",
@@ -447,6 +448,7 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: "#7B2EFF" },
   tabLabel: { fontSize: 12, fontWeight: "800", color: "#888" },
   tabLabelActive: { color: "white" },
+
   responseHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -457,33 +459,11 @@ const styles = StyleSheet.create({
   },
   responseId: { fontWeight: "900", color: "#7B2EFF", fontSize: 15 },
   dateText: { fontSize: 11, color: "#bbb", fontWeight: "700" },
+
   answerItem: { marginBottom: 10 },
   answerLabel: { fontSize: 12, fontWeight: "800", color: "#777" },
   answerValue: { fontSize: 14, color: "#333", marginTop: 2, fontWeight: "600" },
-  chartContainer: { alignItems: "center", marginTop: 10 },
-  donutBase: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "#f0f0f0",
-    flexDirection: "row",
-    overflow: "hidden",
-    transform: [{ rotate: "90deg" }],
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  donutSegment: { height: "100%" },
-  donutHole: {
-    position: "absolute",
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "white",
-    justifyContent: "center",
-    alignItems: "center",
-    transform: [{ rotate: "-90deg" }],
-  },
-  totalNumText: { fontWeight: "900", fontSize: 18, color: "#333" },
+
   legendGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -494,5 +474,4 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", width: "45%" },
   legendColor: { width: 10, height: 10, borderRadius: 5, marginRight: 6 },
   legendText: { fontSize: 12, fontWeight: "600", color: "#666" },
-  noDataText: { textAlign: "center", color: "#999", marginVertical: 10 },
 });
