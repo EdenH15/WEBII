@@ -9,8 +9,21 @@ import "react-native-gesture-handler";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import * as Notifications from "expo-notifications";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+
+// הגדרה איך ההתראה תתנהג כשהאפליקציה פתוחה - תיקון סוגריים
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    // הוספת השדות החסרים כדי לפתור את השגיאה
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -27,6 +40,7 @@ export default function RootLayout() {
 
             {/* Tabs group (WITH TABS) */}
             <Stack.Screen name="(tabs)" />
+
             <Stack.Screen
               name="modal-pick-location"
               options={{
