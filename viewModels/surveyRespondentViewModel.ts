@@ -1,9 +1,9 @@
-import type { BlockStyle } from "@/app/editor/editorTypes";
 import { getUserPreferences } from "@/services/authService";
 import type { Page } from "@/services/pagesService";
 import { submitSurveyResponse } from "@/services/pagesService";
 import { useMemo, useState } from "react";
 import { Alert } from "react-native";
+import type { BlockStyle } from "../models/BlockStyles";
 
 /* ---------------- Types ---------------- */
 

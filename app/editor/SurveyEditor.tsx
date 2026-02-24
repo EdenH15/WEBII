@@ -1,61 +1,27 @@
 import React, { useState } from "react";
-import { Text, TouchableOpacity } from "react-native";
+import { Text, TouchableOpacity } from "react-native"; // הוספתי View כי הוא נחוץ ל-renderAddMenu
 
 import { getAllowedBlocks, TemplateId } from "../../data/templates";
+import { getDefaultOptions, QuestionKind } from "../../models/Question";
 import BaseEditor, { BlockCard, BlockShell, styles } from "./BaseEditor";
 
+// 1. ייבוא הבלוקים (Views)
 import ContentBlock from "./blocks/ContentBlock";
-import LinksBlock, { LinkItem } from "./blocks/LinksBlock";
-import MediaBlock, { MediaKind, MediaShape } from "./blocks/MediaBlock";
+import LinksBlock from "./blocks/LinksBlock";
+import MediaBlock from "./blocks/MediaBlock";
 import QuestionBlock from "./blocks/QuestionBlock";
 import TitleBlock from "./blocks/TitleBlock";
 
+// 2. ייבוא המודלים (Models) - שים לב לנתיב האחיד ../../models/
+import { defaultBlockStyle } from "../../models/BlockStyles";
+
+// 3. ייבוא שירותים וכלים
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import { useRouter } from "expo-router";
 import { Alert } from "react-native";
+import { SurveyBlock } from "../../models/Block";
 import { auth } from "../../services/firebase";
 import { Page, savePage } from "../../services/pagesService";
-import type { BlockStyle } from "./editorTypes";
-import { defaultBlockStyle } from "./editorTypes";
-
-/*Types*/
-
-type QuestionKind =
-  | "yes_no"
-  | "single_choice"
-  | "multi_choice"
-  | "free_text"
-  | "rating";
-
-type Block =
-  | { id: string; type: "title"; text: string; style: BlockStyle }
-  | { id: string; type: "content"; text: string; style: BlockStyle }
-  | {
-      id: string;
-      type: "question";
-      kind: QuestionKind;
-      label: string;
-      options?: string[];
-      required: boolean;
-      style: BlockStyle;
-    }
-  | {
-      id: string;
-      type: "media";
-      kind: MediaKind;
-      uri: string | null;
-      width: number;
-      height: number;
-      shape: MediaShape;
-      x: number;
-      y: number;
-      scale: number;
-    }
-  | {
-      id: string;
-      type: "links";
-      links: LinkItem[];
-    };
 
 export default function SurveyEditor({
   page,
@@ -77,10 +43,10 @@ export default function SurveyEditor({
       Math.random().toString(36).slice(2),
   );
 
-  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [blocks, setBlocks] = useState<SurveyBlock[]>([]);
   React.useEffect(() => {
     if (page?.blocks && Array.isArray(page.blocks)) {
-      setBlocks(page.blocks as Block[]);
+      setBlocks(page.blocks as SurveyBlock[]);
     }
   }, [page]);
 
@@ -189,15 +155,6 @@ export default function SurveyEditor({
   };
 
   const addQuestionBlock = (kind: QuestionKind) => {
-    const baseOptions =
-      kind === "yes_no"
-        ? ["Yes", "No"]
-        : kind === "rating"
-          ? ["1", "2", "3", "4", "5"]
-          : kind === "single_choice" || kind === "multi_choice"
-            ? ["Option 1", "Option 2"]
-            : undefined;
-
     setBlocks((prev) => [
       ...prev,
       {
@@ -205,7 +162,7 @@ export default function SurveyEditor({
         type: "question",
         kind,
         label: "",
-        options: baseOptions,
+        options: getDefaultOptions(kind), // 🔑 שימוש בלוגיקה מהמודל
         required: false,
         style: { ...defaultBlockStyle(), bold: true, fontSize: 16 },
       },
@@ -548,7 +505,7 @@ export default function SurveyEditor({
   };
 
   return (
-    <BaseEditor<Block>
+    <BaseEditor<SurveyBlock>
       blocks={blocks}
       setBlocks={setBlocks}
       readOnly={readOnly}

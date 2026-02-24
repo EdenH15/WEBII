@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { ResizeMode, Video } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -18,10 +17,9 @@ import {
   State,
 } from "react-native-gesture-handler";
 
-/* ---------- Types ---------- */
-
-export type MediaKind = "image" | "video";
-export type MediaShape = "rect" | "square" | "circle" | "rounded" | "cover";
+// 🔑 ייבוא מה-Model שפתחנו בתיקיית models
+import { MediaKind, MediaShape, uploadToCloudinary } from "@/models/Media";
+import { Ionicons } from "@expo/vector-icons";
 
 type Props = {
   isPreview: boolean;
@@ -48,30 +46,6 @@ type Props = {
 };
 
 /* ---------- Cloudinary Upload Logic ---------- */
-
-async function uploadToCloudinary(localUri: string): Promise<string> {
-  const data = new FormData();
-  data.append("file", {
-    uri: localUri,
-    type: "image/jpeg",
-    name: "upload.jpg",
-  } as any);
-  data.append("upload_preset", "webii_unsigned");
-  const cloudName = "ddfh04sld";
-
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    {
-      method: "POST",
-      body: data,
-      headers: { "Content-Type": "multipart/form-data" },
-    },
-  );
-
-  const json = await res.json();
-  if (json.secure_url) return json.secure_url;
-  throw new Error("Upload failed");
-}
 
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));

@@ -1,4 +1,3 @@
-import type { BlockStyle } from "@/app/editor/editorTypes";
 import type { Page } from "@/services/pagesService";
 import { useSurveyRespondentViewModel } from "@/viewModels/surveyRespondentViewModel";
 import React from "react";
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { BlockStyle } from "../../models/BlockStyles";
 
 export default function SurveyRespondent({
   pageId,

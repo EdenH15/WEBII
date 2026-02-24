@@ -1,19 +1,24 @@
-import React, { useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import type { BlockStyle, TextAlign } from '../editorTypes';
+import React, { useMemo, useState } from "react";
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
+// שינוי כאן: ייבוא מהמודל שפיצלת במקום מה-types המעורבבים
+import { BlockStyle, TextAlign } from "../../../models/BlockStyles";
 type Props = {
   value: BlockStyle;
   onChange: (patch: Partial<BlockStyle>) => void;
-
- 
   showCardControls?: boolean;
-
- 
   showOptionColor?: boolean;
 };
 
-type ColorKind = 'text' | 'card' | 'option';
+type ColorKind = "text" | "card" | "option";
 
 export default function BlockStyleEditor({
   value,
@@ -22,24 +27,24 @@ export default function BlockStyleEditor({
   showOptionColor = false,
 }: Props) {
   const [showColor, setShowColor] = useState<null | ColorKind>(null);
-  const [hexDraft, setHexDraft] = useState('');
+  const [hexDraft, setHexDraft] = useState("");
 
   const alignBtns: Array<{ key: TextAlign; label: string }> = useMemo(
     () => [
-      { key: 'left', label: '⇤' },
-      { key: 'center', label: '⇔' },
-      { key: 'right', label: '⇥' },
+      { key: "left", label: "⇤" },
+      { key: "center", label: "⇔" },
+      { key: "right", label: "⇥" },
     ],
-    []
+    [],
   );
 
   const openColor = (kind: ColorKind) => {
     const initial =
-      kind === 'text'
+      kind === "text"
         ? value.textColor
-        : kind === 'option'
-        ? value.optionBackColor
-        : value.backgroundColor;
+        : kind === "option"
+          ? value.optionBackColor
+          : value.backgroundColor;
 
     setHexDraft(initial);
     setShowColor(kind);
@@ -49,16 +54,15 @@ export default function BlockStyleEditor({
     const fixed = normalizeHex(hexDraft);
     if (!fixed || !showColor) return;
 
-    if (showColor === 'text') onChange({ textColor: fixed });
-    if (showColor === 'card') onChange({ backgroundColor: fixed });
-    if (showColor === 'option') onChange({ optionBackColor: fixed });
+    if (showColor === "text") onChange({ textColor: fixed });
+    if (showColor === "card") onChange({ backgroundColor: fixed });
+    if (showColor === "option") onChange({ optionBackColor: fixed });
 
     setShowColor(null);
   };
 
   return (
     <View style={s.wrap}>
-      {/*Border + Align + Radius*/}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -88,7 +92,9 @@ export default function BlockStyleEditor({
         {showCardControls && (
           <>
             <TouchableOpacity
-              onPress={() => onChange({ borderRadius: Math.max(0, value.borderRadius - 2) })}
+              onPress={() =>
+                onChange({ borderRadius: Math.max(0, value.borderRadius - 2) })
+              }
               style={s.btn}
               activeOpacity={0.9}
             >
@@ -96,7 +102,9 @@ export default function BlockStyleEditor({
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => onChange({ borderRadius: Math.min(36, value.borderRadius + 2) })}
+              onPress={() =>
+                onChange({ borderRadius: Math.min(36, value.borderRadius + 2) })
+              }
               style={s.btn}
               activeOpacity={0.9}
             >
@@ -106,14 +114,15 @@ export default function BlockStyleEditor({
         )}
       </ScrollView>
 
-      {/*Size + Bold (NO WRAP, horizontal scroll)*/}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.row}
       >
         <TouchableOpacity
-          onPress={() => onChange({ fontSize: Math.max(12, value.fontSize - 2) })}
+          onPress={() =>
+            onChange({ fontSize: Math.max(12, value.fontSize - 2) })
+          }
           style={s.btn}
           activeOpacity={0.9}
         >
@@ -121,7 +130,9 @@ export default function BlockStyleEditor({
         </TouchableOpacity>
 
         <TouchableOpacity
-          onPress={() => onChange({ fontSize: Math.min(44, value.fontSize + 2) })}
+          onPress={() =>
+            onChange({ fontSize: Math.min(44, value.fontSize + 2) })
+          }
           style={s.btn}
           activeOpacity={0.9}
         >
@@ -137,28 +148,41 @@ export default function BlockStyleEditor({
         </TouchableOpacity>
       </ScrollView>
 
-      {/*Colors (Text / Block / Option) */}
       <View style={s.colorRow}>
-        <ColorPick label="Text" color={value.textColor} onPress={() => openColor('text')} />
-        <ColorPick label="Block" color={value.backgroundColor} onPress={() => openColor('card')} />
+        <ColorPick
+          label="Text"
+          color={value.textColor}
+          onPress={() => openColor("text")}
+        />
+        <ColorPick
+          label="Block"
+          color={value.backgroundColor}
+          onPress={() => openColor("card")}
+        />
 
         {showOptionColor && (
-          <ColorPick label="Option" color={value.optionBackColor} onPress={() => openColor('option')} />
+          <ColorPick
+            label="Option"
+            color={value.optionBackColor}
+            onPress={() => openColor("option")}
+          />
         )}
       </View>
 
-      {/* COLOR MODAL */}
       <Modal transparent animationType="fade" visible={!!showColor}>
-        <TouchableOpacity style={s.overlay} onPress={() => setShowColor(null)} activeOpacity={1}>
+        <TouchableOpacity
+          style={s.overlay}
+          onPress={() => setShowColor(null)}
+          activeOpacity={1}
+        >
           <View style={s.modal}>
             <Text style={s.modalTitle}>Pick color</Text>
 
-            {/*back to "preview square + hex input" */}
             <View style={s.hexRow}>
               <View
                 style={[
                   s.previewSwatch,
-                  { backgroundColor: normalizeHex(hexDraft) || '#FFFFFF' },
+                  { backgroundColor: normalizeHex(hexDraft) || "#FFFFFF" },
                 ]}
               />
               <TextInput
@@ -170,7 +194,11 @@ export default function BlockStyleEditor({
               />
             </View>
 
-            <TouchableOpacity onPress={applyHex} style={s.applyBtn} activeOpacity={0.9}>
+            <TouchableOpacity
+              onPress={applyHex}
+              style={s.applyBtn}
+              activeOpacity={0.9}
+            >
               <Text style={s.applyBtnText}>Apply</Text>
             </TouchableOpacity>
           </View>
@@ -180,7 +208,15 @@ export default function BlockStyleEditor({
   );
 }
 
-function ColorPick({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+function ColorPick({
+  label,
+  color,
+  onPress,
+}: {
+  label: string;
+  color: string;
+  onPress: () => void;
+}) {
   return (
     <View style={s.colorPick}>
       <Text style={s.colorLabel}>{label}</Text>
@@ -193,125 +229,89 @@ function ColorPick({ label, color, onPress }: { label: string; color: string; on
   );
 }
 
+// פונקציית עזר לשימוש בתוך ה-View
 function normalizeHex(input: string) {
-  const raw = (input || '').trim();
+  const raw = (input || "").trim();
   if (!raw) return null;
-
-  const v = raw.startsWith('#') ? raw.slice(1) : raw;
+  const v = raw.startsWith("#") ? raw.slice(1) : raw;
   if (!/^[0-9a-fA-F]{6}$/.test(v)) return null;
-
   return `#${v.toUpperCase()}`;
 }
 
 const s = StyleSheet.create({
-  wrap: {
-    marginTop: 10,
-    gap: 10,
-  },
-
-  // no wrap – we scroll horizontally
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingRight: 6,
-  },
-
+  wrap: { marginTop: 10, gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 6 },
   btn: {
     minWidth: 44,
     height: 36,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: '#eee',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#eee",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  btnOn: {
-    borderColor: '#7B2EFF',
-    backgroundColor: '#F3ECFF',
-  },
-  btnText: {
-    fontWeight: '900',
-    color: '#333',
-  },
-
+  btnOn: { borderColor: "#7B2EFF", backgroundColor: "#F3ECFF" },
+  btnText: { fontWeight: "900", color: "#333" },
   colorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 16,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
-  colorPick: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  colorLabel: {
-    fontWeight: '900',
-    color: '#555',
-  },
+  colorPick: { flexDirection: "row", alignItems: "center", gap: 10 },
+  colorLabel: { fontWeight: "900", color: "#555" },
   colorDot: {
     width: 30,
     height: 30,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
   },
-
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "center",
     padding: 20,
   },
   modal: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
   modalTitle: {
-    fontWeight: '900',
+    fontWeight: "900",
     fontSize: 16,
     marginBottom: 10,
-    textAlign: 'center',
+    textAlign: "center",
   },
-
-  hexRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
+  hexRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   previewSwatch: {
     width: 34,
     height: 34,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
   },
   hexInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#FAFAFA',
-    fontWeight: '800',
+    backgroundColor: "#FAFAFA",
+    fontWeight: "800",
   },
-
   applyBtn: {
     marginTop: 10,
-    backgroundColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
     borderRadius: 14,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
-  applyBtnText: {
-    color: '#fff',
-    fontWeight: '900',
-  },
+  applyBtnText: { color: "#fff", fontWeight: "900" },
 });

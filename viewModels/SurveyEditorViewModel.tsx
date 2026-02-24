@@ -1,64 +1,26 @@
+// 1. ספריות ו-Hooks
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 
+// 2. שירותים ונתונים
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import { getAllowedBlocks, TemplateId } from "../data/templates";
 import { auth } from "../services/firebase";
 import { Page, savePage } from "../services/pagesService";
 
-import type { BlockStyle } from "../app/editor/editorTypes";
-import { defaultBlockStyle } from "../app/editor/editorTypes";
+// 3. מודלים (Models)
+import { SurveyBlock } from "../models/Block"; // הייבוא המאוחד
+import { defaultBlockStyle } from "../models/BlockStyles";
+import { QuestionKind } from "../models/Question";
 
+// 4. רכיבי תצוגה (Views)
+import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
 import ContentBlock from "../app/editor/blocks/ContentBlock";
-import LinksBlock, { LinkItem } from "../app/editor/blocks/LinksBlock";
-import MediaBlock, {
-  MediaKind,
-  MediaShape,
-} from "../app/editor/blocks/MediaBlock";
+import LinksBlock from "../app/editor/blocks/LinksBlock";
+import MediaBlock from "../app/editor/blocks/MediaBlock";
 import QuestionBlock from "../app/editor/blocks/QuestionBlock";
 import TitleBlock from "../app/editor/blocks/TitleBlock";
-
-import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
-
-/* TYPES */
-
-export type QuestionKind =
-  | "yes_no"
-  | "single_choice"
-  | "multi_choice"
-  | "free_text"
-  | "rating";
-
-export type SurveyBlock =
-  | { id: string; type: "title"; text: string; style: BlockStyle }
-  | { id: string; type: "content"; text: string; style: BlockStyle }
-  | {
-      id: string;
-      type: "media";
-      kind: MediaKind;
-      uri: string | null;
-      width: number;
-      height: number;
-      shape: MediaShape;
-      x: number;
-      y: number;
-      scale: number; // 🔑 תיקון 1: הוספת scale להגדרת הבלוק
-    }
-  | {
-      id: string;
-      type: "links";
-      links: LinkItem[];
-    }
-  | {
-      id: string;
-      type: "question";
-      kind: QuestionKind;
-      label: string;
-      options?: string[];
-      required: boolean;
-      style: BlockStyle;
-    };
 
 export function useSurveyEditorViewModel({
   page,

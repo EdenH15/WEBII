@@ -7,49 +7,17 @@ import { getAllowedBlocks, TemplateId } from "../data/templates";
 import { auth } from "../services/firebase";
 import { Page, savePage } from "../services/pagesService";
 
-import type { BlockStyle } from "../app/editor/editorTypes";
-import { defaultBlockStyle } from "../app/editor/editorTypes";
+// 🔑 ייבוא מהמודלים בלבד
+import { LandingBlock } from "../models/Block";
+import { defaultBlockStyle } from "../models/BlockStyles";
 
-import ContentBlock from "../app/editor/blocks/ContentBlock";
-import LinksBlock, { LinkItem } from "../app/editor/blocks/LinksBlock";
-import MediaBlock, {
-  MediaKind,
-  MediaShape,
-} from "../app/editor/blocks/MediaBlock";
-import TitleBlock from "../app/editor/blocks/TitleBlock";
-
+// 🔑 ייבוא הבלוקים (ה-View) ללא Types
 import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
-import LocationBlock, {
-  LocationValue,
-} from "../app/editor/blocks/LocationBlock";
-
-/* TYPES */
-
-export type LandingBlock =
-  | { id: string; type: "title"; text: string; style: BlockStyle }
-  | { id: string; type: "content"; text: string; style: BlockStyle }
-  | {
-      id: string;
-      type: "location";
-      value: LocationValue;
-    }
-  | {
-      id: string;
-      type: "media";
-      kind: MediaKind;
-      uri: string | null;
-      width: number;
-      height: number;
-      shape: MediaShape;
-      x: number;
-      y: number;
-      scale: number; // 🔑 תיקון 1: הוספת השדה scale להגדרה
-    }
-  | {
-      id: string;
-      type: "links";
-      links: LinkItem[];
-    };
+import ContentBlock from "../app/editor/blocks/ContentBlock";
+import LinksBlock from "../app/editor/blocks/LinksBlock";
+import LocationBlock from "../app/editor/blocks/LocationBlock";
+import MediaBlock from "../app/editor/blocks/MediaBlock";
+import TitleBlock from "../app/editor/blocks/TitleBlock";
 
 export function useLandingEditorViewModel({
   page,
