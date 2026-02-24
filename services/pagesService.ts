@@ -14,7 +14,8 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { db, storage } from "./firebase";
 export type PageStatus = "draft" | "published";
 export type PageType = "landing" | "survey";
 
@@ -171,6 +172,22 @@ export async function loadSurveyResponses(pageId: string, max = 200) {
     ...(d.data() as any),
   }));
 }
+export async function uploadImageToStorage(
+  uri: string,
+  pageId: string,
+): Promise<string> {
+  // המרת ה-URI ל-Blob (נדרש עבור Firebase ב-React Native)
+  const response = await fetch(uri);
+  const blob = await response.blob();
 
+  // יצירת נתיב ייחודי לתמונה בתוך ה-Storage
+  const imageRef = ref(storage, `pages/${pageId}/images/${Date.now()}.jpg`);
+
+  // העלאה
+  await uploadBytes(imageRef, blob);
+
+  // קבלת הקישור הציבורי שכולם יוכלו לראות
+  return await getDownloadURL(imageRef);
+}
 // incrementPageViews - להוסיף את הפונקציה הזאת כאן
 // submitSurveyResponse ששומר תת־קולקציה responses ומעדכן responsesCount

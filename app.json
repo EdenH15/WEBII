@@ -10,7 +10,13 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.eden.webiiapp"
+      "bundleIdentifier": "com.eden.webiiapp",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "WEBII needs camera access to let you take photos and videos for your page.",
+        "NSPhotoLibraryUsageDescription": "WEBII needs access to your photos to upload images and videos to your page.",
+        "NSPhotoLibraryAddUsageDescription": "WEBII needs permission to save media when needed."
+      }
     },
     "android": {
       "package": "com.eden.webiiapp",

@@ -1,5 +1,5 @@
 import type { BlockStyle } from "@/app/editor/editorTypes";
-import { getUserPreferences } from "@/services/authService"; // פונקציה שנוסיף ב-authService
+import { getUserPreferences } from "@/services/authService";
 import type { Page } from "@/services/pagesService";
 import { submitSurveyResponse } from "@/services/pagesService";
 import { useMemo, useState } from "react";
@@ -24,12 +24,24 @@ type QuestionBlock = {
   style: BlockStyle;
 };
 
+// 🔑 עדכון הבלוקים כדי לתמוך בנתוני המדיה המלאים כולל scale ו-shape
 type Block =
   | { id: string; type: "title"; text: string; style: BlockStyle }
   | { id: string; type: "content"; text: string; style: BlockStyle }
   | QuestionBlock
   | { id: string; type: "links"; links: any[] }
-  | { id: string; type: "media"; uri: string | null; kind: string };
+  | {
+      id: string;
+      type: "media";
+      uri: string | null;
+      kind: string;
+      width?: number;
+      height?: number;
+      x?: number;
+      y?: number;
+      scale?: number; // 🔑 הוספת השדה כאן
+      shape?: string;
+    };
 
 export type AnswerValue =
   | { kind: "free_text"; value: string }
@@ -56,30 +68,16 @@ export function useSurveyRespondentViewModel(params: {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  /**
-   * פונקציה לשליחת התראה ליוצר הדף
-   */
   const sendPushNotificationToOwner = async () => {
     try {
-      // 1. שליפת פרטי היוצר והעדפותיו
       const ownerId = page.userId;
       const prefs = await getUserPreferences(ownerId);
 
-      // 2. בדיקה האם המשתמש השתיק התראות או שחסר טוקן
-      if (!prefs?.pushToken) {
-        console.log("No push token found for owner.");
+      if (!prefs?.pushToken || prefs?.notificationsEnabled === false) {
         return;
       }
 
-      if (prefs?.notificationsEnabled === false) {
-        console.log("User has muted notifications.");
-        return;
-      }
-
-      // 3. שליחת ההתראה דרך ה-API של Expo
-      console.log(`Sending Push Notification to: ${prefs.pushToken}`);
-
-      const response = await fetch("https://exp.host/--/api/v2/push/send", {
+      await fetch("https://exp.host/--/api/v2/push/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -87,16 +85,13 @@ export function useSurveyRespondentViewModel(params: {
           "Accept-encoding": "gzip, deflate",
         },
         body: JSON.stringify({
-          to: prefs.pushToken, // הטוקן שראינו ב-Firebase שלך
+          to: prefs.pushToken,
           title: "WEBII - תגובה חדשה! 🚀",
           body: `מישהו ענה הרגע על הסקר: ${page.title || "ללא כותרת"}`,
-          sound: "default", // מוסיף צליל להתראה
-          data: { pageId }, // מידע נוסף שאפשר להשתמש בו בלחיצה
+          sound: "default",
+          data: { pageId },
         }),
       });
-
-      const resData = await response.json();
-      console.log("Push Ticket:", resData);
     } catch (e) {
       console.log("Failed to send notification:", e);
     }
@@ -121,13 +116,11 @@ export function useSurveyRespondentViewModel(params: {
       if (!q.required) continue;
       const a = answers[q.id];
       if (!a) return `Please answer: ${q.label || "Question"}`;
-      // ... (שאר הולידציות הקיימות)
     }
     return null;
   };
 
   const onSubmit = async () => {
-    console.log("--- SUBMIT BUTTON CLICKED ---"); // תוסיפי את זה
     const err = validate();
     if (err) {
       Alert.alert("Missing answers", err);
@@ -136,8 +129,6 @@ export function useSurveyRespondentViewModel(params: {
 
     try {
       setSubmitting(true);
-
-      // שמירת התשובה ב-Firestore [cite: 286]
       await submitSurveyResponse({
         pageId,
         answers: {
@@ -146,10 +137,7 @@ export function useSurveyRespondentViewModel(params: {
           answers,
         },
       });
-
-      // שליחת התראה ליוצר הדף בזמן אמת [cite: 55, 232, 293]
       await sendPushNotificationToOwner();
-
       setSubmitted(true);
     } catch (e) {
       Alert.alert("Submit failed", String(e));
