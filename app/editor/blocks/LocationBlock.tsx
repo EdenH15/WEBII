@@ -1,14 +1,14 @@
-import { setLocationPickerResolver } from "@/utils/locationPicker";
-import { router } from "expo-router";
+import { getCurrentLocation } from "@/services/locationService";
 import React from "react";
 import {
-    Alert,
-    Linking,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Linking,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export type LocationValue = {
@@ -24,18 +24,6 @@ type Props = {
   onChange: (patch: Partial<LocationValue>) => void;
 };
 
-type PickedLocation = {
-  latitude: number;
-  longitude: number;
-  address?: string;
-};
-
-const openLocationPicker = () =>
-  new Promise<PickedLocation | null>((resolve) => {
-    setLocationPickerResolver(resolve);
-    router.push("/modal-pick-location");
-  });
-
 export default function LocationBlock({ isPreview, value, onChange }: Props) {
   const title = value.title ?? "";
   const address = value.address ?? "";
@@ -43,40 +31,76 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
   const lng = value.longitude;
 
   const hasCoords = typeof lat === "number" && typeof lng === "number";
+  const hasAddress = address.trim().length > 0;
 
-  const pick = async () => {
-    const picked = await openLocationPicker();
-    if (!picked) return;
+  const [loading, setLoading] = React.useState(false);
 
+  const useGps = async () => {
+    setLoading(true);
+    try {
+      const picked = await getCurrentLocation();
+      onChange({
+        latitude: picked.latitude,
+        longitude: picked.longitude,
+        address: picked.address || address || "",
+      });
+    } catch (e: any) {
+      Alert.alert("Location", e?.message ?? "Couldn't get location");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearLocation = () => {
     onChange({
-      latitude: picked.latitude,
-      longitude: picked.longitude,
-      address: picked.address || "",
+      latitude: undefined,
+      longitude: undefined,
+      // לא מוחקים address כדי שתוכלי לשנות ידנית
     });
   };
 
   const openWaze = () => {
-    if (!hasCoords) {
-      Alert.alert("No location", "Pick a location first.");
+    // אם יש קואורדינטות - הכי טוב
+    if (hasCoords) {
+      const url = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+      Linking.openURL(url).catch(() =>
+        Alert.alert("Error", "Couldn't open Waze"),
+      );
       return;
     }
 
-    const url = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
-    Linking.openURL(url).catch(() =>
-      Alert.alert("Error", "Couldn't open Waze"),
-    );
+    // אם אין קואורדינטות אבל יש כתובת - עדיין אפשר
+    if (hasAddress) {
+      const q = encodeURIComponent(address);
+      const url = `https://waze.com/ul?q=${q}&navigate=yes`;
+      Linking.openURL(url).catch(() =>
+        Alert.alert("Error", "Couldn't open Waze"),
+      );
+      return;
+    }
+
+    Alert.alert("No location", "Use GPS or type an address first.");
   };
 
   const openGoogleMaps = () => {
-    if (!hasCoords) {
-      Alert.alert("No location", "Pick a location first.");
+    if (hasCoords) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      Linking.openURL(url).catch(() =>
+        Alert.alert("Error", "Couldn't open Google Maps"),
+      );
       return;
     }
 
-    const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-    Linking.openURL(url).catch(() =>
-      Alert.alert("Error", "Couldn't open Google Maps"),
-    );
+    if (hasAddress) {
+      const q = encodeURIComponent(address);
+      const url = `https://www.google.com/maps/search/?api=1&query=${q}`;
+      Linking.openURL(url).catch(() =>
+        Alert.alert("Error", "Couldn't open Google Maps"),
+      );
+      return;
+    }
+
+    Alert.alert("No location", "Use GPS or type an address first.");
   };
 
   return (
@@ -85,29 +109,43 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
       {isPreview ? (
         <View style={styles.previewCard}>
           <Text style={styles.previewTitle}>{title || "Location"}</Text>
+
           {!!address && <Text style={styles.previewSub}>{address}</Text>}
+          {hasCoords && (
+            <Text style={styles.previewSub}>
+              {lat!.toFixed(6)}, {lng!.toFixed(6)}
+            </Text>
+          )}
 
           <View style={styles.row}>
             <TouchableOpacity
-              style={[styles.btn, !hasCoords && styles.btnDisabled]}
+              style={[
+                styles.btn,
+                !(hasCoords || hasAddress) && styles.btnDisabled,
+              ]}
               onPress={openWaze}
-              disabled={!hasCoords}
+              disabled={!(hasCoords || hasAddress)}
               activeOpacity={0.9}
             >
               <Text style={styles.btnText}>Waze</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.btn, !hasCoords && styles.btnDisabled]}
+              style={[
+                styles.btn,
+                !(hasCoords || hasAddress) && styles.btnDisabled,
+              ]}
               onPress={openGoogleMaps}
-              disabled={!hasCoords}
+              disabled={!(hasCoords || hasAddress)}
               activeOpacity={0.9}
             >
               <Text style={styles.btnText}>Google Maps</Text>
             </TouchableOpacity>
           </View>
 
-          {!hasCoords && <Text style={styles.hint}>No location selected.</Text>}
+          {!(hasCoords || hasAddress) && (
+            <Text style={styles.hint}>No location selected.</Text>
+          )}
         </View>
       ) : (
         /* ===== EDIT ===== */
@@ -121,22 +159,60 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
             style={styles.input}
           />
 
-          <TouchableOpacity
-            style={styles.pickBtn}
-            onPress={pick}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.pickBtnText}>
-              {hasCoords ? "Change location" : "Pick location"}
-            </Text>
-          </TouchableOpacity>
+          <TextInput
+            placeholder="Address (optional) - you can type any address"
+            value={address}
+            onChangeText={(t) => onChange({ address: t })}
+            style={styles.input}
+          />
 
-          {hasCoords && (
+          <View style={styles.row}>
+            <TouchableOpacity
+              style={[styles.pickBtn, loading && styles.btnDisabled]}
+              onPress={useGps}
+              activeOpacity={0.9}
+              disabled={loading}
+            >
+              {loading ? (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    gap: 10,
+                    alignItems: "center",
+                  }}
+                >
+                  <ActivityIndicator />
+                  <Text style={styles.pickBtnText}>Getting GPS…</Text>
+                </View>
+              ) : (
+                <Text style={styles.pickBtnText}>
+                  {hasCoords ? "Update from GPS" : "Use current GPS location"}
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.pickBtn,
+                styles.clearBtn,
+                !hasCoords && styles.btnDisabled,
+              ]}
+              onPress={clearLocation}
+              activeOpacity={0.9}
+              disabled={!hasCoords}
+            >
+              <Text style={[styles.pickBtnText, styles.clearText]}>Clear</Text>
+            </TouchableOpacity>
+          </View>
+
+          {(hasCoords || hasAddress) && (
             <View style={styles.infoBox}>
               {!!address && <Text style={styles.infoText}>{address}</Text>}
-              <Text style={styles.coords}>
-                {lat!.toFixed(6)}, {lng!.toFixed(6)}
-              </Text>
+              {hasCoords && (
+                <Text style={styles.coords}>
+                  {lat!.toFixed(6)}, {lng!.toFixed(6)}
+                </Text>
+              )}
 
               <View style={[styles.row, { marginTop: 10 }]}>
                 <TouchableOpacity
@@ -211,18 +287,33 @@ const styles = StyleSheet.create({
     borderColor: "#ddd",
     fontWeight: "700",
   },
+
+  row: { flexDirection: "row", gap: 10 },
+
   pickBtn: {
+    flex: 1,
     paddingVertical: 12,
     borderRadius: 14,
     backgroundColor: "#F3ECFF",
     borderWidth: 1,
     borderColor: "#7B2EFF",
     alignItems: "center",
+    justifyContent: "center",
   },
   pickBtnText: {
     fontWeight: "900",
     color: "#7B2EFF",
   },
+
+  clearBtn: {
+    flex: 0.45,
+    backgroundColor: "#fff",
+    borderColor: "#ddd",
+  },
+  clearText: {
+    color: "#666",
+  },
+
   infoBox: {
     marginTop: 2,
     padding: 12,
@@ -241,8 +332,6 @@ const styles = StyleSheet.create({
     color: "#777",
   },
 
-  /* shared */
-  row: { flexDirection: "row", gap: 10 },
   btn: {
     flex: 1,
     paddingVertical: 12,
@@ -250,6 +339,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#7B2EFF",
     alignItems: "center",
   },
-  btnDisabled: { opacity: 0.5 },
+  btnDisabled: { opacity: 0.6 },
   btnText: { color: "#fff", fontWeight: "900" },
 });
