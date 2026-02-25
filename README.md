@@ -1,6 +1,6 @@
-# 🚀 WebII — Professional Landing Page & Survey Builder (Expo / React Native)
+# 🚀 WebII-Professional Landing Page & Survey Builder (Expo / React Native)
 
-WebII is a cross-platform mobile app built with **React Native + Expo (TypeScript)** that lets creators build **beautiful landing pages** and **interactive surveys** in minutes — directly from their phone.  
+WebII is a cross-platform mobile app built with **React Native + Expo (TypeScript)** that lets creators build **beautiful landing pages** and **interactive surveys** in minutes-directly from their phone.  
 Publish, share via link/QR, track analytics, and view responses in real time.
 
 ---
@@ -30,10 +30,10 @@ Publish, share via link/QR, track analytics, and view responses in real time.
 
 ## 🧱 Block System (Examples)
 - 📝 **Title / Content** — structured text with advanced styles
-- 📸 **Media** — zoomable images & video support with shapes
-- 🔗 **Links** — smart buttons (WhatsApp / Instagram / web links detection)
-- 📍 **Location** — maps + one-tap navigation (e.g., Waze)
-- ❓ **Questions** — survey inputs with validation (required fields)
+- 📸 **Media** -zoomable images & video support with shapes
+- 🔗 **Links** -smart buttons (WhatsApp / Instagram / web links detection)
+- 📍 **Location** -maps + one-tap navigation (e.g., Waze)
+- ❓ **Questions** -survey inputs with validation (required fields)
 
 ---
 
@@ -52,11 +52,11 @@ Publish, share via link/QR, track analytics, and view responses in real time.
 
 WebII follows **MVVM (Model–View–ViewModel)** to keep the codebase modular, testable, and scalable:
 
-- **Model** — pure data structures and domain logic  
+- **Model** -pure data structures and domain logic  
   (e.g., block types, styles, constants)
-- **View** — UI components only  
+- **View** -UI components only  
   (e.g., `TitleBlock.tsx`, `ContentBlock.tsx`, `MediaBlock.tsx`)
-- **ViewModel** — state + actions + business logic, UI-free  
+- **ViewModel** -state + actions + business logic, UI-free  
   (e.g., `analyticsViewModel.ts`, `useBaseEditorViewModel.ts`)
 
 This separation keeps UI clean and makes editor/analytics logic reusable.
@@ -87,5 +87,6 @@ npx expo start --web
 
 ---
 ## 👩‍💻 Author
-### Developed by Eden Hassin,Yuval Bet
+Developed by **Eden Hassin**, **Yuval Betzer**, **Maayan Turgeman**.  
 Passionate about building tools that bridge the gap between design and technology. 🌈✨
+
