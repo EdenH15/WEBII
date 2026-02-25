@@ -1,54 +1,82 @@
-🚀 WebII - Professional Landing Page & Survey Builder
-WebII is a powerful, cross-platform mobile application built with React Native and Expo. It allows users to create stunning, high-converting landing pages and interactive surveys in minutes, directly from their phone.
+# 🚀 WebII — Professional Landing Page & Survey Builder (Expo / React Native)
 
-✨ Features
-🏗️ Dynamic Editor
-Drag & Drop interface for reordering blocks easily.
+WebII is a cross-platform mobile app built with **React Native + Expo (TypeScript)** that lets creators build **beautiful landing pages** and **interactive surveys** in minutes — directly from their phone.  
+Publish, share via link/QR, track analytics, and view responses in real time.
 
-Rich Media support: Upload images and videos directly to Cloudinary.
+---
 
-Full Customization: Control colors, fonts, borders, and alignment for every block.
+## ✨ Key Features
 
-📊 Advanced Analytics & Insights
-Real-time Tracking: Monitor page views and survey responses as they happen using Firebase Snapshots.
+### 🏗️ Dynamic Block Editor
+- **Block-based builder** for fast creation and easy layout control  
+- Drag & drop style **reordering** (and quick edits per block)
+- **Rich styling** per block: colors, typography, alignment, borders, spacing
+- **Rich Media**: images & videos with custom shapes (circle / rounded / cover)
 
-Conversion Optimization: Automatically calculate conversion rates to measure page performance.
+### 📊 Advanced Analytics & Insights
+- **Real-time tracking** for page views and survey submissions (Firestore snapshots)
+- **Conversion rate** calculation (views → responses)
+- Visual dashboards:
+  - Donut / Pie charts
+  - Progress bars for survey distribution
+- **Response management**: detailed submission logs with localized timestamps
+- **Instant notifications** on new survey responses (local notifications)
 
-Data Visualization: High-quality Donut Charts and Progress Bars to visualize survey results visually.tsx, DonutChart.tsx].
+### 📄 Page Types
+- **Landing Pages** — clean, high-converting pages for events, marketing, and branding
+- **Surveys** — multiple-choice, multi-choice, ratings, free-text, yes/no questions
 
-Response Management: View detailed logs of every individual submission with localized timestamps.tsx].
+---
 
-Instant Notifications: Get notified via local notifications the moment a new survey response is received.
+## 🧱 Block System (Examples)
+- 📝 **Title / Content** — structured text with advanced styles
+- 📸 **Media** — zoomable images & video support with shapes
+- 🔗 **Links** — smart buttons (WhatsApp / Instagram / web links detection)
+- 📍 **Location** — maps + one-tap navigation (e.g., Waze)
+- ❓ **Questions** — survey inputs with validation (required fields)
 
-📄 Page Types
-Landing Pages: Beautiful static pages for marketing and personal branding.
+---
 
-Interactive Surveys: Build forms with multiple-choice questions, ratings, and free text.
+## 🛠️ Tech Stack
 
-🛠️ Tech Stack & Architecture
-Core Technologies
-Frontend: React Native & Expo (TypeScript).
+- **Frontend:** React Native + Expo (TypeScript)
+- **Routing:** Expo Router (file-based routing)
+- **Backend:** Firebase (Auth, Firestore, Storage/Hosting if used)
+- **Analytics:** Firestore snapshots + computed insights
+- **Notifications:** Expo Notifications (local notifications)
+- **Media Storage:** Cloudinary (or alternative storage provider, if configured)
 
-Backend: Firebase (Auth, Firestore, Hosting).
+---
 
-Media: Cloudinary API for cloud storage.
+## 🏛️ Architecture — MVVM
 
-🏛️ MVVM Architecture
-We follow the Model-View-ViewModel pattern to keep the code clean and scalable:
+WebII follows **MVVM (Model–View–ViewModel)** to keep the codebase modular, testable, and scalable:
 
-Model: Pure data structures and logic (e.g., BlockStyles.ts, Media.ts).
+- **Model** — pure data structures and domain logic  
+  (e.g., block types, styles, constants)
+- **View** — UI components only  
+  (e.g., `TitleBlock.tsx`, `ContentBlock.tsx`, `MediaBlock.tsx`)
+- **ViewModel** — state + actions + business logic, UI-free  
+  (e.g., `analyticsViewModel.ts`, `useBaseEditorViewModel.ts`)
 
-View: UI components that display data (e.g., TitleBlock.tsx, ContentBlock.tsx).
+This separation keeps UI clean and makes editor/analytics logic reusable.
 
-ViewModel: The "brain" that connects data to the UI (e.g., analyticsViewModel.ts).
+---
 
-🎨 Block System
-📝 Title & Content: Structured text with advanced styling.
+## ▶️ Build & Run Instructions
 
-📸 Media: Zoomable images with custom shapes (Circle, Rounded, Cover).
+Use the commands below to install dependencies and run WebII locally.
 
-🔗 Links: Smart buttons that detect WhatsApp, Instagram, or Bit links.
+### 1) Install dependencies
+```bash
+npm install
+### 2) Run the app (Development)
+npx expo start
+### 3) Open on a specific platform (optional)
+npx expo start --android
+npx expo start --ios
+npx expo start --web
 
-📍 Location: Interactive maps with one-click navigation to Waze.
-
-❓ Questions: Fully functional survey inputs for data collection.
+## 👩‍💻 Author
+###Developed by Eden Hassin,Yuval Bet
+Passionate about building tools that bridge the gap between design and technology. 🌈✨
