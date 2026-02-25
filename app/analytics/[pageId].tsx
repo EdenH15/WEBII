@@ -21,14 +21,23 @@ const QUESTION_KINDS = [
   "rating",
 ] as const;
 
+/**
+ * Check if the block is a question type
+ */
 function isQuestionBlock(b: any) {
   return b && QUESTION_KINDS.includes(b.kind);
 }
 
+/**
+ * Get the specific answer value from the response
+ */
 function getAnswerValue(response: any, qId: string) {
   return response?.answers?.answers?.[qId]?.value;
 }
 
+/**
+ * Convert raw values to readable text
+ */
 function getPrettyAnswer(block: any, value: any) {
   if (value == null || value === "") return "—";
   if (block.kind === "free_text" || block.kind === "rating")
@@ -49,6 +58,9 @@ function getPrettyAnswer(block: any, value: any) {
 
 /* ---------------- UI Components ---------------- */
 
+/**
+ * Simple progress bar for stats
+ */
 function ProgressBar({
   percentage,
   color = "#7B2EFF",
@@ -70,6 +82,9 @@ function ProgressBar({
 
 /* ---------------- Screen ---------------- */
 
+/**
+ * Main analytics screen component
+ */
 export default function AnalyticsScreen() {
   const router = useRouter();
   const { pageId } = useLocalSearchParams<{ pageId: string }>();
@@ -88,12 +103,13 @@ export default function AnalyticsScreen() {
     "#FFA040",
   ];
 
-  // בדף נחיתה מציגים רק Overview ו-Responses. בסקר מציגים את כל הארבע.
+  // Landing pages only show Overview and Responses. Surveys show everything.
   const availableTabs = React.useMemo(() => {
     if (vm.type === "landing") return ["overview", "responses"];
     return ["overview", "visuals", "charts", "responses"];
   }, [vm.type]);
 
+  // Sort responses by date (newest first)
   const sortedResponses = React.useMemo(() => {
     return [...(vm.responses ?? [])].sort((a, b) => {
       const dateA = a.createdAt?.toDate?.() || new Date(0);

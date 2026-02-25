@@ -1,16 +1,24 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
-import type { BlockStyle } from '../editorTypes';
-import BlockStyleEditor from './BlockStyleEditor';
+import React, { useMemo } from "react";
+import { StyleSheet, Text, TextInput, TextStyle, View } from "react-native";
+
+// Import models from the new files (3 levels up)
+import { BlockStyle } from "../../../models/BlockStyles";
+import { ContentValue } from "../../../models/Content";
+
+import BlockStyleEditor from "./BlockStyleEditor";
 
 type Props = {
   isPreview: boolean;
-  content: string;
-  style: BlockStyle;
+  // Use types from the models
+  content: ContentValue["content"];
+  style: ContentValue["style"];
   onChangeContent: (t: string) => void;
   onChangeStyle: (patch: Partial<BlockStyle>) => void;
 };
 
+/**
+ * Component for displaying and editing content blocks
+ */
 export default function ContentBlock({
   isPreview,
   content,
@@ -18,33 +26,37 @@ export default function ContentBlock({
   onChangeContent,
   onChangeStyle,
 }: Props) {
-  const cardStyle = useMemo(() => {
-    return {
+  // Display logic for the card container
+  const cardStyle = useMemo(
+    () => ({
       backgroundColor: style.backgroundColor,
       borderRadius: style.borderRadius,
       borderWidth: style.borderOn ? 1 : 0,
-      borderColor: '#eee',
+      borderColor: "#eee",
       paddingHorizontal: 14,
       paddingVertical: 14,
       marginBottom: 10,
-    };
-  }, [style.backgroundColor, style.borderRadius, style.borderOn]);
+    }),
+    [style.backgroundColor, style.borderRadius, style.borderOn],
+  );
 
-  const textStyle = useMemo<TextStyle>(() => {
-    return {
+  // Text appearance logic
+  const textStyle = useMemo<TextStyle>(
+    () => ({
       fontSize: style.fontSize,
-      fontWeight: style.bold ? '800' : '500',
+      fontWeight: style.bold ? "800" : "500",
       color: style.textColor,
       textAlign: style.align,
       lineHeight: Math.round(style.fontSize * 1.35),
-    };
-  }, [style.fontSize, style.bold, style.textColor, style.align]);
+    }),
+    [style.fontSize, style.bold, style.textColor, style.align],
+  );
 
   return (
     <View>
       <View style={[styles.cardBase, cardStyle]}>
         {isPreview ? (
-          <Text style={textStyle}>{content || ''}</Text>
+          <Text style={textStyle}>{content || ""}</Text>
         ) : (
           <TextInput
             value={content}
@@ -57,6 +69,7 @@ export default function ContentBlock({
         )}
       </View>
 
+      {/* Show style editor only when not in preview mode */}
       {!isPreview && (
         <BlockStyleEditor
           value={style}
@@ -70,11 +83,6 @@ export default function ContentBlock({
 }
 
 const styles = StyleSheet.create({
-  cardBase: {
-    backgroundColor: '#fff',
-  },
-  input: {
-    minHeight: 60,
-    padding: 0,
-  },
+  cardBase: { backgroundColor: "#fff" },
+  input: { minHeight: 60, padding: 0 },
 });

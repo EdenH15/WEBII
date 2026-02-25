@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "./firebase";
+
 export type PageStatus = "draft" | "published";
 export type PageType = "landing" | "survey";
 
@@ -32,12 +33,18 @@ export interface Page {
   updatedAt?: any;
 }
 
+/**
+ * Removes undefined fields from an object before saving to Firestore
+ */
 function stripUndefined(obj: Record<string, any>) {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined),
   );
 }
 
+/**
+ * Saves or updates a page document in the database
+ */
 export async function savePage(page: Page) {
   const ref = doc(db, "pages", page.id);
 
@@ -50,6 +57,9 @@ export async function savePage(page: Page) {
   await setDoc(ref, payload, { merge: true });
 }
 
+/**
+ * Changes page status to published and sets the public URL
+ */
 export async function publishPage(pageId: string, url: string) {
   const ref = doc(db, "pages", pageId);
   await updateDoc(ref, {
@@ -59,6 +69,9 @@ export async function publishPage(pageId: string, url: string) {
   });
 }
 
+/**
+ * Saves a survey response into a sub-collection under the specific page
+ */
 export async function submitSurveyResponse(params: {
   pageId: string;
   answers: any;
@@ -74,6 +87,9 @@ export async function submitSurveyResponse(params: {
   return respRef.id;
 }
 
+/**
+ * Loads a single page by its ID
+ */
 export async function loadPage(pageId: string): Promise<Page | null> {
   const ref = doc(db, "pages", pageId);
   const snap = await getDoc(ref);
@@ -85,6 +101,9 @@ export async function loadPage(pageId: string): Promise<Page | null> {
   };
 }
 
+/**
+ * Fetches all pages belonging to a specific user
+ */
 export async function loadPagesForUser(userId: string): Promise<Page[]> {
   const q = query(collection(db, "pages"), where("userId", "==", userId));
 
@@ -95,6 +114,9 @@ export async function loadPagesForUser(userId: string): Promise<Page[]> {
   }));
 }
 
+/**
+ * Listens for real-time updates to a user's pages
+ */
 export function listenPagesForUser(
   userId: string,
   onChange: (pages: Page[]) => void,
@@ -129,6 +151,9 @@ export async function renamePage(pageId: string, newTitle: string) {
   await updateDoc(ref, { title: newTitle });
 }
 
+/**
+ * Creates a duplicate of an existing page with a new ID and "copy" title
+ */
 export async function duplicatePage(page: Page): Promise<Page> {
   const ref = doc(collection(db, "pages"));
 
@@ -151,13 +176,19 @@ export async function getPageDoc(pageId: string): Promise<any | null> {
   return snap.exists() ? snap.data() : null;
 }
 
+/**
+ * Increments the view counter for a page
+ */
 export async function incrementViews(pageId: string) {
   const ref = doc(db, "pages", pageId);
   await updateDoc(ref, {
     viewsCount: increment(1),
   });
 }
-// pagesService.ts
+
+/**
+ * Loads recent survey responses for a specific page
+ */
 export async function loadSurveyResponses(pageId: string, max = 200) {
   const q = query(
     collection(db, "pages", pageId, "responses"),
@@ -172,22 +203,20 @@ export async function loadSurveyResponses(pageId: string, max = 200) {
     ...(d.data() as any),
   }));
 }
+
+/**
+ * Uploads an image file to Firebase Storage and returns the public URL
+ */
 export async function uploadImageToStorage(
   uri: string,
   pageId: string,
 ): Promise<string> {
-  // המרת ה-URI ל-Blob (נדרש עבור Firebase ב-React Native)
   const response = await fetch(uri);
   const blob = await response.blob();
 
-  // יצירת נתיב ייחודי לתמונה בתוך ה-Storage
   const imageRef = ref(storage, `pages/${pageId}/images/${Date.now()}.jpg`);
 
-  // העלאה
   await uploadBytes(imageRef, blob);
 
-  // קבלת הקישור הציבורי שכולם יוכלו לראות
   return await getDownloadURL(imageRef);
 }
-// incrementPageViews - להוסיף את הפונקציה הזאת כאן
-// submitSurveyResponse ששומר תת־קולקציה responses ומעדכן responsesCount

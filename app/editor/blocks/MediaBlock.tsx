@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { ResizeMode, Video } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -6,6 +5,7 @@ import {
   Alert,
   Animated,
   Image,
+  Linking,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,10 +18,9 @@ import {
   State,
 } from "react-native-gesture-handler";
 
-/* ---------- Types ---------- */
-
-export type MediaKind = "image" | "video";
-export type MediaShape = "rect" | "square" | "circle" | "rounded" | "cover";
+// Import logic from the media model
+import { MediaKind, MediaShape, uploadToCloudinary } from "@/models/Media";
+import { Ionicons } from "@expo/vector-icons";
 
 type Props = {
   isPreview: boolean;
@@ -31,7 +30,7 @@ type Props = {
   height: number;
   x: number;
   y: number;
-  scale?: number; // 🔑 הוספת scale ל-Props
+  scale?: number;
   shape: MediaShape;
   onChangeMedia: (
     patch: Partial<{
@@ -41,7 +40,7 @@ type Props = {
       height: number;
       x: number;
       y: number;
-      scale: number; // 🔑 הוספת scale ל-patch
+      scale: number;
       shape: MediaShape;
     }>,
   ) => void;
@@ -49,35 +48,17 @@ type Props = {
 
 /* ---------- Cloudinary Upload Logic ---------- */
 
-async function uploadToCloudinary(localUri: string): Promise<string> {
-  const data = new FormData();
-  data.append("file", {
-    uri: localUri,
-    type: "image/jpeg",
-    name: "upload.jpg",
-  } as any);
-  data.append("upload_preset", "webii_unsigned");
-  const cloudName = "ddfh04sld";
-
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    {
-      method: "POST",
-      body: data,
-      headers: { "Content-Type": "multipart/form-data" },
-    },
-  );
-
-  const json = await res.json();
-  if (json.secure_url) return json.secure_url;
-  throw new Error("Upload failed");
-}
-
+/**
+ * Limit a value between min and max
+ */
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 
 /* ---------- Component ---------- */
 
+/**
+ * Block for handling images and videos with resize and move features
+ */
 export default function MediaBlock({
   isPreview,
   kind,
@@ -86,7 +67,7 @@ export default function MediaBlock({
   height,
   x,
   y,
-  scale: savedScale, // 🔑 שימוש ב-scale שנשמר
+  scale: savedScale,
   shape,
   onChangeMedia,
 }: Props) {
@@ -94,7 +75,7 @@ export default function MediaBlock({
   const [showHandles, setShowHandles] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  // אנימציות
+  // Animation values for movement and scaling
   const animatedScale = useRef(new Animated.Value(1)).current;
   const safeX = typeof x === "number" ? x : 0;
   const safeY = typeof y === "number" ? y : 0;
@@ -102,6 +83,9 @@ export default function MediaBlock({
   const translateY = useRef(new Animated.Value(safeY)).current;
   const offset = useRef({ x: safeX, y: safeY });
 
+  /**
+   * Sync animation values when position props change
+   */
   useEffect(() => {
     const nx = typeof x === "number" ? x : 0;
     const ny = typeof y === "number" ? y : 0;
@@ -112,6 +96,7 @@ export default function MediaBlock({
 
   /* ---------- Pinch (Zoom) ---------- */
 
+  // Handle zoom gesture
   const onPinchEvent = Animated.event(
     [{ nativeEvent: { scale: animatedScale } }],
     {
@@ -119,6 +104,9 @@ export default function MediaBlock({
     },
   );
 
+  /**
+   * Save the new size after zoom ends
+   */
   const onPinchStateChange = (e: any) => {
     if (
       e.nativeEvent.state === State.END ||
@@ -139,11 +127,11 @@ export default function MediaBlock({
         newH = side;
       }
 
-      // 🔑 שמירת ה-scale והמידות החדשות
+      // Update parent with new dimensions and zoom level
       onChangeMedia({
         width: newW,
         height: newH,
-        scale: s, // שומר את רמת הזום ל-Firestore
+        scale: s,
       });
       animatedScale.setValue(1);
     }
@@ -156,6 +144,9 @@ export default function MediaBlock({
     start.current = { w: width, h: height };
   };
 
+  /**
+   * Update width while dragging the right handle
+   */
   const resizeWidth = (dx: number) => {
     let newW = clamp(start.current.w + dx, 120, 420);
     let newH = height;
@@ -163,6 +154,9 @@ export default function MediaBlock({
     onChangeMedia({ width: newW, height: newH });
   };
 
+  /**
+   * Update height while dragging the bottom handle
+   */
   const resizeHeight = (dy: number) => {
     let newH = clamp(start.current.h + dy, 90, 500);
     let newW = width;
@@ -172,6 +166,9 @@ export default function MediaBlock({
 
   /* ---------- Move ---------- */
 
+  /**
+   * Update position during drag
+   */
   const onMoveEvent = (e: any) => {
     const dx = e.nativeEvent.translationX ?? 0;
     const dy = e.nativeEvent.translationY ?? 0;
@@ -179,6 +176,9 @@ export default function MediaBlock({
     translateY.setValue(offset.current.y + dy);
   };
 
+  /**
+   * Save final position after drag ends
+   */
   const onMoveStateChange = (e: any) => {
     if (
       e.nativeEvent.state === State.END ||
@@ -189,7 +189,7 @@ export default function MediaBlock({
       const newX = offset.current.x + dx;
       const newY = offset.current.y + dy;
 
-      onChangeMedia({ x: newX, y: newY }); // שמירת מיקום
+      onChangeMedia({ x: newX, y: newY });
 
       offset.current = { x: newX, y: newY };
       translateX.setValue(newX);
@@ -199,17 +199,48 @@ export default function MediaBlock({
 
   /* ---------- Media logic ---------- */
 
+  /**
+   * Request and verify camera or library permissions
+   */
   const ensurePerms = async (from: "camera" | "library") => {
-    const res =
+    const title = from === "camera" ? "No Camera Access" : "No Photo Access";
+    const message =
       from === "camera"
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (res.status !== "granted") throw new Error("Permission denied");
+        ? "Camera permission is off. Please enable it in phone settings to take photos."
+        : "Photo permission is off. Please enable it in phone settings to choose from gallery.";
+
+    const current =
+      from === "camera"
+        ? await ImagePicker.getCameraPermissionsAsync()
+        : await ImagePicker.getMediaLibraryPermissionsAsync();
+
+    if (current.granted) return true;
+
+    if (current.canAskAgain) {
+      const req =
+        from === "camera"
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (req.granted) return true;
+    }
+
+    Alert.alert(title, message, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Open Settings", onPress: () => Linking.openSettings() },
+    ]);
+
+    return false;
   };
 
+  /**
+   * Open gallery and upload selected photo
+   */
   const pickFromLibrary = async () => {
+    const ok = await ensurePerms("library");
+    if (!ok) return;
+
     try {
-      await ensurePerms("library");
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.7,
@@ -218,7 +249,7 @@ export default function MediaBlock({
       if (res.canceled || !res.assets?.[0]?.uri) return;
       setIsUploading(true);
       const publicUrl = await uploadToCloudinary(res.assets[0].uri);
-      onChangeMedia({ uri: publicUrl, kind: "image", scale: 1 }); // איפוס זום בתמונה חדשה
+      onChangeMedia({ uri: publicUrl, kind: "image", scale: 1 }); // Reset zoom for new photo
     } catch (e) {
       Alert.alert("Error", "Failed to upload photo");
     } finally {
@@ -226,9 +257,14 @@ export default function MediaBlock({
     }
   };
 
+  /**
+   * Open camera and upload captured photo
+   */
   const captureWithCamera = async () => {
+    const ok = await ensurePerms("camera");
+    if (!ok) return;
+
     try {
-      await ensurePerms("camera");
       const res = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         quality: 0.7,
@@ -245,12 +281,18 @@ export default function MediaBlock({
     }
   };
 
+  /**
+   * Calculate border radius based on selected shape
+   */
   const radius = useMemo(() => {
     if (shape === "circle") return Math.min(width, height) / 2;
     if (shape === "rounded") return 18;
     return 0;
   }, [shape, width, height]);
 
+  /**
+   * Change block shape and adjust dimensions if needed
+   */
   const setShape = (s: MediaShape) => {
     if (s === "cover") {
       onChangeMedia({ shape: "cover", width: 360, height: 200, scale: 1 });
@@ -264,6 +306,7 @@ export default function MediaBlock({
     }
   };
 
+  // Combine position and zoom animations for the container
   const mediaBoxStyle = useMemo<Animated.WithAnimatedObject<ViewStyle>>(
     () => ({
       width,
@@ -274,7 +317,7 @@ export default function MediaBlock({
       transform: [
         { translateX },
         { translateY },
-        { scale: isPreview ? savedScale || 1 : animatedScale }, // 🔑 החלת הזום ב-Preview
+        { scale: isPreview ? savedScale || 1 : animatedScale },
       ],
     }),
     [
@@ -338,6 +381,8 @@ export default function MediaBlock({
                 </Animated.View>
               </PanGestureHandler>
             </PinchGestureHandler>
+
+            {/* Show resize handles in edit mode */}
             {!isPreview && showHandles && !isCover && (
               <>
                 <PanGestureHandler
@@ -371,6 +416,7 @@ export default function MediaBlock({
         </TouchableOpacity>
       )}
 
+      {/* Editor toolbar for source and shape selection */}
       {!isPreview && (
         <>
           <View style={styles.toolbar}>

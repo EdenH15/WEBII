@@ -1,4 +1,3 @@
-import type { BlockStyle } from "@/app/editor/editorTypes";
 import type { Page } from "@/services/pagesService";
 import { useSurveyRespondentViewModel } from "@/viewModels/surveyRespondentViewModel";
 import React from "react";
@@ -12,7 +11,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { BlockStyle } from "../../models/BlockStyles";
 
+/**
+ * Public component for users to view and answer a survey
+ */
 export default function SurveyRespondent({
   pageId,
   page,
@@ -23,6 +26,9 @@ export default function SurveyRespondent({
   const vm = useSurveyRespondentViewModel({ pageId, page });
   const blocks = Array.isArray(page.blocks) ? page.blocks : [];
 
+  /**
+   * Helper to convert block style model to View style
+   */
   const cardFromStyle = (st: BlockStyle) => ({
     backgroundColor: st.backgroundColor || "#fff",
     borderRadius: st.borderRadius ?? 18,
@@ -32,6 +38,9 @@ export default function SurveyRespondent({
     marginBottom: 12,
   });
 
+  /**
+   * Helper to convert block style model to Text style
+   */
   const textFromStyle = (st: BlockStyle) => ({
     fontSize: st.fontSize ?? 16,
     fontWeight: st.bold ? ("900" as const) : ("600" as const),
@@ -39,11 +48,14 @@ export default function SurveyRespondent({
     textAlign: st.align ?? ("right" as any),
   });
 
+  // Show success screen after submission
   if (vm.submitted) {
     return (
       <View style={styles.center}>
-        <Text style={{ fontWeight: "900", fontSize: 18 }}>תודה!</Text>
-        <Text style={{ marginTop: 8 }}>התשובה נשלחה בהצלחה.</Text>
+        <Text style={{ fontWeight: "900", fontSize: 18 }}>Thank you!</Text>
+        <Text style={{ marginTop: 8 }}>
+          Your response was sent successfully.
+        </Text>
       </View>
     );
   }
@@ -58,7 +70,7 @@ export default function SurveyRespondent({
             textColor: "#222",
           };
 
-          // --- כותרות ותוכן ---
+          // --- Titles and Content ---
           if (b.type === "title" || b.type === "content") {
             return (
               <View key={b.id} style={cardFromStyle(st)}>
@@ -67,7 +79,7 @@ export default function SurveyRespondent({
             );
           }
 
-          // --- שאלות ---
+          // --- Question Blocks ---
           if (b.type === "question") {
             const a = vm.answers[b.id];
             return (
@@ -82,18 +94,20 @@ export default function SurveyRespondent({
                   {b.required && <Text style={{ color: "#7B2EFF" }}> *</Text>}
                 </Text>
 
+                {/* Free Text Input */}
                 {b.kind === "free_text" && (
                   <TextInput
                     value={a?.kind === "free_text" ? a.value : ""}
                     onChangeText={(t) =>
                       vm.setAnswer(b.id, { kind: "free_text", value: t })
                     }
-                    placeholder="כתבו תשובה…"
+                    placeholder="Type your answer…"
                     multiline
                     style={[styles.textInput, { textAlign: st.align as any }]}
                   />
                 )}
 
+                {/* Rating (1-5) */}
                 {b.kind === "rating" && (
                   <View
                     style={[
@@ -135,6 +149,7 @@ export default function SurveyRespondent({
                   </View>
                 )}
 
+                {/* Single Choice / Multi Choice / Yes-No */}
                 {(b.kind === "single_choice" ||
                   b.kind === "multi_choice" ||
                   b.kind === "yes_no") && (
@@ -184,7 +199,7 @@ export default function SurveyRespondent({
             );
           }
 
-          // --- קישורים (Links) ---
+          // --- Action Links ---
           if (b.type === "links" && Array.isArray(b.links)) {
             return (
               <View key={b.id} style={{ marginBottom: 12 }}>
@@ -195,7 +210,7 @@ export default function SurveyRespondent({
                     style={styles.linkBtn}
                   >
                     <Text style={styles.linkText}>
-                      {l?.label || l?.url || "קישור"}
+                      {l?.label || l?.url || "Link"}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -203,12 +218,16 @@ export default function SurveyRespondent({
             );
           }
 
-          // --- מיקום (Location) ---
+          // --- Location and Navigation ---
           if (b.type === "location") {
             const val = b.value || {};
             const hasCoords =
               typeof val.latitude === "number" &&
               typeof val.longitude === "number";
+
+            /**
+             * Open navigation in external Waze app
+             */
             const openWaze = () => {
               const url = hasCoords
                 ? `https://waze.com/ul?ll=${val.latitude},${val.longitude}&navigate=yes`
@@ -218,18 +237,20 @@ export default function SurveyRespondent({
 
             return (
               <View key={b.id} style={styles.locationCard}>
-                <Text style={styles.locationTitle}>{val.title || "מיקום"}</Text>
+                <Text style={styles.locationTitle}>
+                  {val.title || "Location"}
+                </Text>
                 {!!val.address && (
                   <Text style={styles.locationAddress}>{val.address}</Text>
                 )}
                 <TouchableOpacity onPress={openWaze} style={styles.wazeBtn}>
-                  <Text style={styles.wazeBtnText}>ניווט ב-Waze 🚗</Text>
+                  <Text style={styles.wazeBtnText}>Navigate with Waze 🚗</Text>
                 </TouchableOpacity>
               </View>
             );
           }
 
-          // --- מדיה ---
+          // --- Media Display ---
           if (b.type === "media" && b.uri) {
             const isCover = b.shape === "cover";
             const boxWidth = isCover ? "100%" : b.width || 240;
@@ -276,9 +297,10 @@ export default function SurveyRespondent({
           return null;
         })}
 
+        {/* Form Submission Button */}
         <TouchableOpacity onPress={vm.onSubmit} style={styles.submitBtn}>
           <Text style={styles.submitText}>
-            {vm.submitting ? "שולח..." : "שליחה"}
+            {vm.submitting ? "Sending..." : "Submit"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -334,8 +356,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   submitText: { color: "#fff", fontWeight: "900", fontSize: 16 },
-
-  // קישורים
   linkBtn: {
     backgroundColor: "#F3ECFF",
     padding: 14,
@@ -344,8 +364,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   linkText: { fontWeight: "900", color: "#4B1DB3" },
-
-  // מיקום
   locationCard: {
     backgroundColor: "#FAFAFA",
     borderRadius: 18,

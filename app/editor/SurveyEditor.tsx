@@ -2,61 +2,30 @@ import React, { useState } from "react";
 import { Text, TouchableOpacity } from "react-native";
 
 import { getAllowedBlocks, TemplateId } from "../../data/templates";
+import { getDefaultOptions, QuestionKind } from "../../models/Question";
 import BaseEditor, { BlockCard, BlockShell, styles } from "./BaseEditor";
 
+// 1. Import Block Views
 import ContentBlock from "./blocks/ContentBlock";
-import LinksBlock, { LinkItem } from "./blocks/LinksBlock";
-import MediaBlock, { MediaKind, MediaShape } from "./blocks/MediaBlock";
+import LinksBlock from "./blocks/LinksBlock";
+import MediaBlock from "./blocks/MediaBlock";
 import QuestionBlock from "./blocks/QuestionBlock";
 import TitleBlock from "./blocks/TitleBlock";
 
+// 2. Import Style Models
+import { defaultBlockStyle } from "../../models/BlockStyles";
+
+// 3. Import Services and Utils
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import { useRouter } from "expo-router";
 import { Alert } from "react-native";
+import { SurveyBlock } from "../../models/Block";
 import { auth } from "../../services/firebase";
 import { Page, savePage } from "../../services/pagesService";
-import type { BlockStyle } from "./editorTypes";
-import { defaultBlockStyle } from "./editorTypes";
 
-/*Types*/
-
-type QuestionKind =
-  | "yes_no"
-  | "single_choice"
-  | "multi_choice"
-  | "free_text"
-  | "rating";
-
-type Block =
-  | { id: string; type: "title"; text: string; style: BlockStyle }
-  | { id: string; type: "content"; text: string; style: BlockStyle }
-  | {
-      id: string;
-      type: "question";
-      kind: QuestionKind;
-      label: string;
-      options?: string[];
-      required: boolean;
-      style: BlockStyle;
-    }
-  | {
-      id: string;
-      type: "media";
-      kind: MediaKind;
-      uri: string | null;
-      width: number;
-      height: number;
-      shape: MediaShape;
-      x: number;
-      y: number;
-      scale: number;
-    }
-  | {
-      id: string;
-      type: "links";
-      links: LinkItem[];
-    };
-
+/**
+ * Main editor component for creating and editing surveys
+ */
 export default function SurveyEditor({
   page,
   templateId,
@@ -71,16 +40,20 @@ export default function SurveyEditor({
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  // Generate or use existing stable ID for the page
   const [stablePageId] = React.useState(
     page?.id ??
       globalThis.crypto?.randomUUID?.() ??
       Math.random().toString(36).slice(2),
   );
 
-  const [blocks, setBlocks] = useState<Block[]>([]);
+  // Manage survey blocks state
+  const [blocks, setBlocks] = useState<SurveyBlock[]>([]);
+
+  // Initialize blocks when page data loads
   React.useEffect(() => {
     if (page?.blocks && Array.isArray(page.blocks)) {
-      setBlocks(page.blocks as Block[]);
+      setBlocks(page.blocks as SurveyBlock[]);
     }
   }, [page]);
 
@@ -91,19 +64,19 @@ export default function SurveyEditor({
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
   const router = useRouter();
 
+  // Determine page title based on the title block content
   const pageTitle =
     blocks.find((b) => b.type === "title")?.text?.trim() || "Untitled Survey";
 
+  /**
+   * Save the survey as a draft or publish it
+   */
   const onFinish = async (action: "draft" | "publish") => {
     const userId = auth.currentUser?.uid;
     if (!userId) {
       Alert.alert("Error", "User not logged in");
       return;
     }
-
-    const pageTitle =
-      blocks.find((b) => b.type === "title")?.text?.trim() ||
-      "Untitled Landing";
 
     const url =
       action === "publish" ? makePublicPageUrl(stablePageId) : undefined;
@@ -124,7 +97,7 @@ export default function SurveyEditor({
     router.replace("/dashboard");
   };
 
-  /*Add blocks*/
+  /* ---------- Add Block Functions ---------- */
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -189,15 +162,6 @@ export default function SurveyEditor({
   };
 
   const addQuestionBlock = (kind: QuestionKind) => {
-    const baseOptions =
-      kind === "yes_no"
-        ? ["Yes", "No"]
-        : kind === "rating"
-          ? ["1", "2", "3", "4", "5"]
-          : kind === "single_choice" || kind === "multi_choice"
-            ? ["Option 1", "Option 2"]
-            : undefined;
-
     setBlocks((prev) => [
       ...prev,
       {
@@ -205,7 +169,7 @@ export default function SurveyEditor({
         type: "question",
         kind,
         label: "",
-        options: baseOptions,
+        options: getDefaultOptions(kind),
         required: false,
         style: { ...defaultBlockStyle(), bold: true, fontSize: 16 },
       },
@@ -217,7 +181,7 @@ export default function SurveyEditor({
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /*Add menu*/
+  /* ---------- Add Menu Rendering ---------- */
 
   const renderAddMenu = () => (
     <>
@@ -286,13 +250,12 @@ export default function SurveyEditor({
     </>
   );
 
-  /*Render item*/
+  /* ---------- Individual Block Rendering ---------- */
 
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     const dragFn = !isPreview ? drag : undefined;
 
     if (item.type === "title") {
-      // ===== PREVIEW =====
       if (isPreview) {
         return (
           <TitleBlock
@@ -305,7 +268,6 @@ export default function SurveyEditor({
         );
       }
 
-      // ===== EDIT =====
       return (
         <BlockCard isActive={isActive}>
           <BlockShell
@@ -548,7 +510,7 @@ export default function SurveyEditor({
   };
 
   return (
-    <BaseEditor<Block>
+    <BaseEditor<SurveyBlock>
       blocks={blocks}
       setBlocks={setBlocks}
       readOnly={readOnly}

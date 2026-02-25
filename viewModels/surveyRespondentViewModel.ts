@@ -1,9 +1,9 @@
-import type { BlockStyle } from "@/app/editor/editorTypes";
 import { getUserPreferences } from "@/services/authService";
 import type { Page } from "@/services/pagesService";
 import { submitSurveyResponse } from "@/services/pagesService";
 import { useMemo, useState } from "react";
 import { Alert } from "react-native";
+import type { BlockStyle } from "../models/BlockStyles";
 
 /* ---------------- Types ---------------- */
 
@@ -24,7 +24,7 @@ type QuestionBlock = {
   style: BlockStyle;
 };
 
-// 🔑 עדכון הבלוקים כדי לתמוך בנתוני המדיה המלאים כולל scale ו-shape
+// Updated Block types to support full media data including scale and shape
 type Block =
   | { id: string; type: "title"; text: string; style: BlockStyle }
   | { id: string; type: "content"; text: string; style: BlockStyle }
@@ -39,7 +39,7 @@ type Block =
       height?: number;
       x?: number;
       y?: number;
-      scale?: number; // 🔑 הוספת השדה כאן
+      scale?: number; // Added scale field
       shape?: string;
     };
 
@@ -52,6 +52,9 @@ export type AnswerValue =
 
 /* ---------------- ViewModel ---------------- */
 
+/**
+ * Custom hook to manage the logic for a user answering a survey
+ */
 export function useSurveyRespondentViewModel(params: {
   pageId: string;
   page: Page;
@@ -59,6 +62,7 @@ export function useSurveyRespondentViewModel(params: {
   const { pageId, page } = params;
   const blocks = (page.blocks ?? []) as Block[];
 
+  // Filter out only the blocks that are questions
   const questions = useMemo(
     () => blocks.filter((b) => b.type === "question") as QuestionBlock[],
     [blocks],
@@ -68,11 +72,15 @@ export function useSurveyRespondentViewModel(params: {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  /**
+   * Internal helper to notify the page owner when a new response is submitted
+   */
   const sendPushNotificationToOwner = async () => {
     try {
       const ownerId = page.userId;
       const prefs = await getUserPreferences(ownerId);
 
+      // Only send if owner has a token and notifications are enabled
       if (!prefs?.pushToken || prefs?.notificationsEnabled === false) {
         return;
       }
@@ -86,8 +94,8 @@ export function useSurveyRespondentViewModel(params: {
         },
         body: JSON.stringify({
           to: prefs.pushToken,
-          title: "WEBII - תגובה חדשה! 🚀",
-          body: `מישהו ענה הרגע על הסקר: ${page.title || "ללא כותרת"}`,
+          title: "WEBII - New Response! 🚀",
+          body: `Someone just answered your survey: ${page.title || "Untitled"}`,
           sound: "default",
           data: { pageId },
         }),
@@ -97,10 +105,16 @@ export function useSurveyRespondentViewModel(params: {
     }
   };
 
+  /**
+   * Updates a single answer value in the local state
+   */
   const setAnswer = (qid: string, next: AnswerValue) => {
     setAnswers((prev) => ({ ...prev, [qid]: next }));
   };
 
+  /**
+   * Adds or removes an option index for multi-choice questions
+   */
   const toggleMulti = (qid: string, idx: number) => {
     const cur = answers[qid];
     const currentArr =
@@ -111,6 +125,9 @@ export function useSurveyRespondentViewModel(params: {
     setAnswer(qid, { kind: "multi_choice", value: nextArr });
   };
 
+  /**
+   * Validates that all "Required" questions have been answered
+   */
   const validate = () => {
     for (const q of questions) {
       if (!q.required) continue;
@@ -120,6 +137,9 @@ export function useSurveyRespondentViewModel(params: {
     return null;
   };
 
+  /**
+   * Submits all answers to the database and sends a push notification
+   */
   const onSubmit = async () => {
     const err = validate();
     if (err) {
@@ -137,6 +157,7 @@ export function useSurveyRespondentViewModel(params: {
           answers,
         },
       });
+      // Trigger the background notification logic
       await sendPushNotificationToOwner();
       setSubmitted(true);
     } catch (e) {

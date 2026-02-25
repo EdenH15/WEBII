@@ -8,6 +8,9 @@ export type DonutChartItem = {
   color: string;
 };
 
+/**
+ * Converts polar coordinates (angle/radius) to cartesian (x/y)
+ */
 function polarToCartesian(cx: number, cy: number, r: number, angleRad: number) {
   return {
     x: cx + r * Math.cos(angleRad),
@@ -15,6 +18,9 @@ function polarToCartesian(cx: number, cy: number, r: number, angleRad: number) {
   };
 }
 
+/**
+ * Generates the SVG path string for a single donut slice
+ */
 function donutSlicePath(
   cx: number,
   cy: number,
@@ -23,6 +29,7 @@ function donutSlicePath(
   startAngle: number,
   endAngle: number,
 ) {
+  // Use large arc flag if slice is bigger than half a circle
   const largeArcFlag = endAngle - startAngle > Math.PI ? 1 : 0;
 
   const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
@@ -39,6 +46,9 @@ function donutSlicePath(
   ].join(" ");
 }
 
+/**
+ * Component to render a donut-style chart using SVG
+ */
 export default function DonutChart({
   data,
   size = 140,
@@ -54,8 +64,10 @@ export default function DonutChart({
   showTotal?: boolean;
   strokeWidth?: number;
 }) {
+  // Calculate the sum of all item counts
   const total = data.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
 
+  // Return fallback if there is no data to show
   if (total === 0) {
     return <Text style={styles.noDataText}>No data to display</Text>;
   }
@@ -63,7 +75,7 @@ export default function DonutChart({
   const cx = size / 2;
   const cy = size / 2;
 
-  // מתחילים מלמעלה (-90°)
+  // Start drawing from the top (-90 degrees)
   let angle = -Math.PI / 2;
 
   return (
@@ -74,6 +86,7 @@ export default function DonutChart({
             const count = Number(item.count) || 0;
             if (count <= 0) return null;
 
+            // Determine slice size relative to total
             const sliceAngle = (count / total) * (Math.PI * 2);
             const start = angle;
             const end = angle + sliceAngle;
@@ -99,10 +112,11 @@ export default function DonutChart({
             );
           })}
 
-          {/* חור פנימי */}
+          {/* Draw the inner hole of the donut */}
           <Circle cx={cx} cy={cy} r={innerRadius} fill="white" />
         </Svg>
 
+        {/* Display the total count in the center if requested */}
         {showTotal && (
           <View pointerEvents="none" style={styles.centerText}>
             <Text style={styles.totalText}>{total}</Text>

@@ -17,7 +17,7 @@ import DraggableFlatList, {
 import { useBaseEditorViewModel } from "@/viewModels/BaseEditorViewModel";
 import { useRouter } from "expo-router";
 import PublishFlow from "../../components/PublishFlow";
-import type { BaseItem, EditorFinishAction } from "./editorTypes";
+import type { BaseItem, EditorFinishAction } from "../../models/BlockStyles";
 
 type Props<TItem extends BaseItem> = {
   blocks: TItem[];

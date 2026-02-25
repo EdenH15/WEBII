@@ -1,4 +1,4 @@
-export type TextAlign = 'left' | 'center' | 'right';
+export type TextAlign = "left" | "center" | "right";
 
 export type BlockStyle = {
   // text
@@ -20,15 +20,15 @@ export type BlockStyle = {
 export const defaultBlockStyle = (): BlockStyle => ({
   bold: false,
   fontSize: 16,
-  textColor: '#222222',
-  align: 'right',
+  textColor: "#222222",
+  align: "right",
 
   borderOn: true,
-  backgroundColor: '#FFFFFF',
+  backgroundColor: "#FFFFFF",
   borderRadius: 18,
 
-  backColor: '#FAFAFA',
-  optionBackColor: '#FAFAFA',
+  backColor: "#FAFAFA",
+  optionBackColor: "#FAFAFA",
 });
 
 // minimal block structure used by BaseEditor
@@ -39,8 +39,18 @@ export type BaseItem = {
 
 // Title block used by renderTitleBlock
 export type TitleBlockItem = BaseItem & {
-  type: 'title';
+  type: "title";
   text: string;
   style: BlockStyle;
 };
-export type EditorFinishAction = 'draft' | 'publish';
+export type EditorFinishAction = "draft" | "publish";
+
+export type LocationBlockItem = BaseItem & {
+  type: "location";
+  value: {
+    title: string;
+    address?: string;
+    latitude?: number;
+    longitude?: number;
+  };
+};

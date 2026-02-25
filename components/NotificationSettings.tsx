@@ -1,31 +1,36 @@
 import {
-    getUserPreferences,
-    updateUserPreferences,
+  getUserPreferences,
+  updateUserPreferences,
 } from "@/services/authService";
 import { auth } from "@/services/firebase";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    StyleSheet,
-    Switch,
-    Text,
-    View,
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
 } from "react-native";
 
+/**
+ * Screen component for managing user notification settings
+ */
 export default function NotificationSettings() {
   const [isEnabled, setIsEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
 
-  // טעינת ההגדרות הקיימות מה-Firestore
+  /**
+   * Load existing settings from Firestore on mount
+   */
   useEffect(() => {
     async function loadSettings() {
       const user = auth.currentUser;
       if (user) {
         try {
           const prefs = await getUserPreferences(user.uid);
-          // אם קיים ערך במסד הנתונים, נשתמש בו (ברירת מחדל היא true)
+          // Use database value if it exists (default is true)
           if (prefs && typeof prefs.notificationsEnabled === "boolean") {
             setIsEnabled(prefs.notificationsEnabled);
           }
@@ -38,7 +43,9 @@ export default function NotificationSettings() {
     loadSettings();
   }, []);
 
-  // שינוי הגדרת ההתראות (Mute/Unmute)
+  /**
+   * Toggle the notification state between Mute and Unmute
+   */
   const toggleSwitch = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -47,6 +54,7 @@ export default function NotificationSettings() {
     setUpdating(true);
 
     try {
+      // Update user preferences in the database
       await updateUserPreferences(user.uid, {
         notificationsEnabled: newValue,
       });
@@ -75,6 +83,7 @@ export default function NotificationSettings() {
           </Text>
         </View>
 
+        {/* Show spinner while database is updating */}
         {updating ? (
           <ActivityIndicator
             size="small"

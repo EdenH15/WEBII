@@ -1,17 +1,23 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, TextInput, TextStyle, View } from 'react-native';
-import type { BlockStyle } from '../editorTypes';
-import BlockStyleEditor from './BlockStyleEditor';
+import React, { useMemo } from "react";
+import { StyleSheet, Text, TextInput, TextStyle, View } from "react-native";
 
+// Import styles and values from models (3 levels up)
+import { BlockStyle } from "../../../models/BlockStyles";
+import { TitleValue } from "../../../models/Title";
+
+import BlockStyleEditor from "./BlockStyleEditor";
 
 type Props = {
   isPreview: boolean;
-  title: string;
-  style: BlockStyle;
+  title: TitleValue["title"]; // Use model type
+  style: TitleValue["style"]; // Use model type
   onChangeTitle: (t: string) => void;
   onChangeStyle: (patch: Partial<BlockStyle>) => void;
 };
 
+/**
+ * Component for displaying and editing a title block
+ */
 export default function TitleBlock({
   isPreview,
   title,
@@ -19,16 +25,18 @@ export default function TitleBlock({
   onChangeTitle,
   onChangeStyle,
 }: Props) {
+  // Calculate text style based on model values
   const titleTextStyle = useMemo<TextStyle>(
     () => ({
       fontSize: style.fontSize,
-      fontWeight: (style.bold ? '900' : '700') as TextStyle['fontWeight'],
+      fontWeight: (style.bold ? "900" : "700") as TextStyle["fontWeight"],
       color: style.textColor,
       textAlign: style.align,
     }),
-    [style.bold, style.fontSize, style.textColor, style.align]
+    [style.bold, style.fontSize, style.textColor, style.align],
   );
 
+  // Define the main box appearance
   const cardStyle = {
     backgroundColor: style.backgroundColor,
     borderRadius: style.borderRadius,
@@ -37,33 +45,31 @@ export default function TitleBlock({
 
   return (
     <View>
-      {/* TITLE */}
+      {/* Show static text in preview mode or input field in edit mode */}
       {isPreview ? (
-  <View style={[s.titlePreviewBox, cardStyle]}>
-    <Text style={[titleTextStyle]}>
-      {title?.trim() ? title : 'Untitled'}
-    </Text>
-  </View>
-) : (
-  <TextInput
-    placeholder="Click to edit title"
-    placeholderTextColor="#999"
-    value={title}
-    onChangeText={onChangeTitle}
-    style={[s.titleInput, cardStyle, titleTextStyle]}
-  />
-)}
+        <View style={[s.titlePreviewBox, cardStyle]}>
+          <Text style={[titleTextStyle]}>
+            {title?.trim() ? title : "Untitled"}
+          </Text>
+        </View>
+      ) : (
+        <TextInput
+          placeholder="Click to edit title"
+          placeholderTextColor="#999"
+          value={title}
+          onChangeText={onChangeTitle}
+          style={[s.titleInput, cardStyle, titleTextStyle]}
+        />
+      )}
 
-      {/* STYLE EDITOR (replaces toolbar+color modal) */}
+      {/* Show style editor controls only during editing */}
       {!isPreview && (
         <BlockStyleEditor
-  value={style}
-  onChange={onChangeStyle}
-  showCardControls={true}
-  showOptionColor={false}
-/>
-
-
+          value={style}
+          onChange={onChangeStyle}
+          showCardControls={true}
+          showOptionColor={false}
+        />
       )}
     </View>
   );
@@ -73,15 +79,14 @@ const s = StyleSheet.create({
   titleInput: {
     paddingHorizontal: 14,
     paddingVertical: 14,
-    borderColor: '#eee',
+    borderColor: "#eee",
     marginBottom: 10,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   titlePreviewBox: {
-  paddingHorizontal: 14,
-  paddingVertical: 14,
-  borderColor: '#eee',
-  marginBottom: 10,
-},
-
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderColor: "#eee",
+    marginBottom: 10,
+  },
 });

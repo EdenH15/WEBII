@@ -26,6 +26,9 @@ type PublishFlowProps = {
   onConfirm: () => void;
 };
 
+/**
+ * Component to handle the flow of publishing a page via link or QR code
+ */
 export default function PublishFlow({
   publishVisible,
   shareVisible,
@@ -41,7 +44,11 @@ export default function PublishFlow({
 }: PublishFlowProps) {
   const qrRef = useRef<any>(null);
 
+  /**
+   * Capture the QR code as an image and trigger the native share sheet
+   */
   const shareQrImage = async () => {
+    // Check if link is available before generating QR
     if (!shareValue || shareValue.trim().length === 0) {
       Alert.alert(
         "QR not ready",
@@ -65,7 +72,7 @@ export default function PublishFlow({
     const fileUri = dir + `webii-qr-${Date.now()}.png`;
 
     try {
-      // convert callback -> promise so we can await
+      // convert callback to promise to handle async flow
       const base64 = await new Promise<string>((resolve, reject) => {
         try {
           node.toDataURL((data: string) => {
@@ -77,6 +84,7 @@ export default function PublishFlow({
         }
       });
 
+      // Save the QR image to temporary storage
       await FileSystem.writeAsStringAsync(fileUri, base64, {
         encoding: FileSystem.EncodingType.Base64,
       });
@@ -90,6 +98,7 @@ export default function PublishFlow({
         return;
       }
 
+      // Open the system share dialog
       await Sharing.shareAsync(fileUri, {
         mimeType: "image/png",
         dialogTitle: "Share QR",
@@ -102,7 +111,7 @@ export default function PublishFlow({
         "Couldn't share the QR image. Please try again.",
       );
     } finally {
-      // cleanup temp file (safe even if it doesn't exist)
+      // cleanup temp file after sharing
       try {
         await FileSystem.deleteAsync(fileUri, { idempotent: true });
       } catch {}
@@ -111,7 +120,7 @@ export default function PublishFlow({
 
   return (
     <>
-      {/*Publish choice modal*/}
+      {/* Choice modal: Ask user to pick Link or QR */}
       <Modal transparent animationType="fade" visible={publishVisible}>
         <View style={styles.menuOverlay}>
           <TouchableOpacity
@@ -152,7 +161,7 @@ export default function PublishFlow({
         </View>
       </Modal>
 
-      {/*Share result modal*/}
+      {/* Result modal: Show generated QR or Link for sharing */}
       <Modal transparent animationType="fade" visible={shareVisible}>
         <View style={styles.menuOverlay}>
           <TouchableOpacity
