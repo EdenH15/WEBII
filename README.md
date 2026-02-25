@@ -70,13 +70,17 @@ Use the commands below to install dependencies and run WebII locally.
 ### 1) Install dependencies
 ```bash
 npm install
+
 ### 2) Run the app (Development)
 npx expo start
+
 ### 3) Open on a specific platform (optional)
 npx expo start --android
 npx expo start --ios
 npx expo start --web
 
+
+---
 ## 👩‍💻 Author
 ###Developed by Eden Hassin,Yuval Bet
 Passionate about building tools that bridge the gap between design and technology. 🌈✨
