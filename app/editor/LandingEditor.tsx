@@ -3,6 +3,9 @@ import React from "react";
 import { Text, TouchableOpacity } from "react-native";
 import BaseEditor, { styles } from "./BaseEditor";
 
+/**
+ * View component for the Landing Page editor
+ */
 export default function LandingEditorView({
   page,
   templateId,
@@ -14,6 +17,7 @@ export default function LandingEditorView({
   startPreview?: boolean;
   readOnly?: boolean;
 }) {
+  // Initialize the logic via the View Model
   const vm = useLandingEditorViewModel({ page, templateId });
 
   return (
@@ -24,6 +28,7 @@ export default function LandingEditorView({
       showAddMenu={vm.showAddMenu}
       setShowAddMenu={vm.setShowAddMenu}
       renderItem={vm.renderItem as any}
+      // Render the menu items provided by the View Model
       renderAddMenu={() => (
         <>
           {vm.addMenuItems.map((item) => (

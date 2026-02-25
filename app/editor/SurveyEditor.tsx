@@ -1,21 +1,21 @@
 import React, { useState } from "react";
-import { Text, TouchableOpacity } from "react-native"; // הוספתי View כי הוא נחוץ ל-renderAddMenu
+import { Text, TouchableOpacity } from "react-native";
 
 import { getAllowedBlocks, TemplateId } from "../../data/templates";
 import { getDefaultOptions, QuestionKind } from "../../models/Question";
 import BaseEditor, { BlockCard, BlockShell, styles } from "./BaseEditor";
 
-// 1. ייבוא הבלוקים (Views)
+// 1. Import Block Views
 import ContentBlock from "./blocks/ContentBlock";
 import LinksBlock from "./blocks/LinksBlock";
 import MediaBlock from "./blocks/MediaBlock";
 import QuestionBlock from "./blocks/QuestionBlock";
 import TitleBlock from "./blocks/TitleBlock";
 
-// 2. ייבוא המודלים (Models) - שים לב לנתיב האחיד ../../models/
+// 2. Import Style Models
 import { defaultBlockStyle } from "../../models/BlockStyles";
 
-// 3. ייבוא שירותים וכלים
+// 3. Import Services and Utils
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import { useRouter } from "expo-router";
 import { Alert } from "react-native";
@@ -23,6 +23,9 @@ import { SurveyBlock } from "../../models/Block";
 import { auth } from "../../services/firebase";
 import { Page, savePage } from "../../services/pagesService";
 
+/**
+ * Main editor component for creating and editing surveys
+ */
 export default function SurveyEditor({
   page,
   templateId,
@@ -37,13 +40,17 @@ export default function SurveyEditor({
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  // Generate or use existing stable ID for the page
   const [stablePageId] = React.useState(
     page?.id ??
       globalThis.crypto?.randomUUID?.() ??
       Math.random().toString(36).slice(2),
   );
 
+  // Manage survey blocks state
   const [blocks, setBlocks] = useState<SurveyBlock[]>([]);
+
+  // Initialize blocks when page data loads
   React.useEffect(() => {
     if (page?.blocks && Array.isArray(page.blocks)) {
       setBlocks(page.blocks as SurveyBlock[]);
@@ -57,19 +64,19 @@ export default function SurveyEditor({
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
   const router = useRouter();
 
+  // Determine page title based on the title block content
   const pageTitle =
     blocks.find((b) => b.type === "title")?.text?.trim() || "Untitled Survey";
 
+  /**
+   * Save the survey as a draft or publish it
+   */
   const onFinish = async (action: "draft" | "publish") => {
     const userId = auth.currentUser?.uid;
     if (!userId) {
       Alert.alert("Error", "User not logged in");
       return;
     }
-
-    const pageTitle =
-      blocks.find((b) => b.type === "title")?.text?.trim() ||
-      "Untitled Landing";
 
     const url =
       action === "publish" ? makePublicPageUrl(stablePageId) : undefined;
@@ -90,7 +97,7 @@ export default function SurveyEditor({
     router.replace("/dashboard");
   };
 
-  /*Add blocks*/
+  /* ---------- Add Block Functions ---------- */
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -162,7 +169,7 @@ export default function SurveyEditor({
         type: "question",
         kind,
         label: "",
-        options: getDefaultOptions(kind), // 🔑 שימוש בלוגיקה מהמודל
+        options: getDefaultOptions(kind),
         required: false,
         style: { ...defaultBlockStyle(), bold: true, fontSize: 16 },
       },
@@ -174,7 +181,7 @@ export default function SurveyEditor({
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  /*Add menu*/
+  /* ---------- Add Menu Rendering ---------- */
 
   const renderAddMenu = () => (
     <>
@@ -243,13 +250,12 @@ export default function SurveyEditor({
     </>
   );
 
-  /*Render item*/
+  /* ---------- Individual Block Rendering ---------- */
 
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     const dragFn = !isPreview ? drag : undefined;
 
     if (item.type === "title") {
-      // ===== PREVIEW =====
       if (isPreview) {
         return (
           <TitleBlock
@@ -262,7 +268,6 @@ export default function SurveyEditor({
         );
       }
 
-      // ===== EDIT =====
       return (
         <BlockCard isActive={isActive}>
           <BlockShell

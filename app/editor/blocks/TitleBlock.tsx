@@ -1,9 +1,7 @@
-// app/editor/blocks/TitleBlock.tsx
-
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TextInput, TextStyle, View } from "react-native";
 
-// שינוי כאן: ייבוא המודלים מהמיקום החדש (3 שלבים למעלה)
+// Import styles and values from models (3 levels up)
 import { BlockStyle } from "../../../models/BlockStyles";
 import { TitleValue } from "../../../models/Title";
 
@@ -11,12 +9,15 @@ import BlockStyleEditor from "./BlockStyleEditor";
 
 type Props = {
   isPreview: boolean;
-  title: TitleValue["title"]; // שימוש במודל
-  style: TitleValue["style"]; // שימוש במודל
+  title: TitleValue["title"]; // Use model type
+  style: TitleValue["style"]; // Use model type
   onChangeTitle: (t: string) => void;
   onChangeStyle: (patch: Partial<BlockStyle>) => void;
 };
 
+/**
+ * Component for displaying and editing a title block
+ */
 export default function TitleBlock({
   isPreview,
   title,
@@ -24,7 +25,7 @@ export default function TitleBlock({
   onChangeTitle,
   onChangeStyle,
 }: Props) {
-  // לוגיקה של העיצוב (איך הכותרת נראית) - נשארת ב-View
+  // Calculate text style based on model values
   const titleTextStyle = useMemo<TextStyle>(
     () => ({
       fontSize: style.fontSize,
@@ -35,6 +36,7 @@ export default function TitleBlock({
     [style.bold, style.fontSize, style.textColor, style.align],
   );
 
+  // Define the main box appearance
   const cardStyle = {
     backgroundColor: style.backgroundColor,
     borderRadius: style.borderRadius,
@@ -43,7 +45,7 @@ export default function TitleBlock({
 
   return (
     <View>
-      {/* TITLE */}
+      {/* Show static text in preview mode or input field in edit mode */}
       {isPreview ? (
         <View style={[s.titlePreviewBox, cardStyle]}>
           <Text style={[titleTextStyle]}>
@@ -60,7 +62,7 @@ export default function TitleBlock({
         />
       )}
 
-      {/* STYLE EDITOR */}
+      {/* Show style editor controls only during editing */}
       {!isPreview && (
         <BlockStyleEditor
           value={style}

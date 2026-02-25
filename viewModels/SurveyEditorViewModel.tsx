@@ -1,20 +1,20 @@
-// 1. ספריות ו-Hooks
+// 1. Libraries and Hooks
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 
-// 2. שירותים ונתונים
+// 2. Services and Data
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import { getAllowedBlocks, TemplateId } from "../data/templates";
 import { auth } from "../services/firebase";
 import { Page, savePage } from "../services/pagesService";
 
-// 3. מודלים (Models)
-import { SurveyBlock } from "../models/Block"; // הייבוא המאוחד
+// 3. Models
+import { SurveyBlock } from "../models/Block"; // Unified import
 import { defaultBlockStyle } from "../models/BlockStyles";
 import { QuestionKind } from "../models/Question";
 
-// 4. רכיבי תצוגה (Views)
+// 4. View Components
 import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
 import ContentBlock from "../app/editor/blocks/ContentBlock";
 import LinksBlock from "../app/editor/blocks/LinksBlock";
@@ -22,6 +22,9 @@ import MediaBlock from "../app/editor/blocks/MediaBlock";
 import QuestionBlock from "../app/editor/blocks/QuestionBlock";
 import TitleBlock from "../app/editor/blocks/TitleBlock";
 
+/**
+ * Custom hook to manage the business logic for creating and editing surveys
+ */
 export function useSurveyEditorViewModel({
   page,
   templateId,
@@ -33,6 +36,7 @@ export function useSurveyEditorViewModel({
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  // Initialize a stable page ID to prevent ID changes during the editing session
   const [stablePageId] = useState(
     page?.id ??
       globalThis.crypto?.randomUUID?.() ??
@@ -43,18 +47,25 @@ export function useSurveyEditorViewModel({
   const [showAddMenu, setShowAddMenu] = useState<boolean>(false);
   const [openStyleForId, setOpenStyleForId] = useState<string | null>(null);
 
+  // Sync existing page data into local state when the component mounts
   useEffect(() => {
     if (page?.blocks && Array.isArray(page.blocks)) {
       setBlocks(page.blocks as SurveyBlock[]);
     }
   }, [page]);
 
+  /**
+   * Helper function to update specific block properties by ID
+   */
   const updateBlock = (id: string, patch: any) => {
     setBlocks((prev) =>
       prev.map((b) => (b.id === id ? { ...b, ...patch } : b)),
     );
   };
 
+  /**
+   * Saves the current survey to Firestore and navigates back to the dashboard
+   */
   const onFinish = async (action: "draft" | "publish") => {
     const userId = auth.currentUser?.uid;
     if (!userId) {
@@ -86,6 +97,9 @@ export function useSurveyEditorViewModel({
     router.replace("/dashboard");
   };
 
+  /**
+   * Internal helper to add a new block to the list with a unique ID
+   */
   const addBlock = (b: Omit<SurveyBlock, "id">) => {
     setBlocks((prev) => [
       ...prev,
@@ -93,6 +107,8 @@ export function useSurveyEditorViewModel({
     ]);
     setShowAddMenu(false);
   };
+
+  /* ---------- Block Creation Methods ---------- */
 
   const addTitleBlock = () => {
     addBlock({
@@ -125,7 +141,7 @@ export function useSurveyEditorViewModel({
       shape: "rect",
       x: 0,
       y: 0,
-      scale: 1, // 🔑 תיקון 2: אתחול עם scale: 1
+      scale: 1, // Initialize with default zoom
     } as any);
   };
 
@@ -133,6 +149,9 @@ export function useSurveyEditorViewModel({
     addBlock({ type: "links", links: [] } as any);
   };
 
+  /**
+   * Adds a question block with default options based on the question type
+   */
   const addQuestionBlock = (kind: QuestionKind) => {
     const baseOptions =
       kind === "yes_no"
@@ -153,10 +172,14 @@ export function useSurveyEditorViewModel({
     } as SurveyBlock);
   };
 
+  /**
+   * Removes a specific block from the local state
+   */
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
+  // Build the list of actions for the "Add" button menu
   const addMenuItems: Array<{
     key: string;
     label: string;
@@ -208,6 +231,9 @@ export function useSurveyEditorViewModel({
     );
   }
 
+  /**
+   * Renders a non-interactive preview of the block
+   */
   const renderPreviewItem = (item: SurveyBlock) => {
     if (item.type === "title")
       return (
@@ -240,7 +266,7 @@ export function useSurveyEditorViewModel({
           shape={item.shape}
           x={item.x}
           y={item.y}
-          scale={item.scale} // 🔑 תיקון 3: העברת scale ב-Preview
+          scale={item.scale} // Pass zoom level for preview
           onChangeMedia={() => {}}
         />
       );
@@ -250,6 +276,9 @@ export function useSurveyEditorViewModel({
     return null;
   };
 
+  /**
+   * Renders the interactive editor version of the block
+   */
   const renderEditableBlock = (item: SurveyBlock) => {
     if (item.type === "title")
       return (
@@ -286,7 +315,7 @@ export function useSurveyEditorViewModel({
           shape={item.shape}
           x={item.x}
           y={item.y}
-          scale={item.scale} // 🔑 תיקון 4: העברת scale בעריכה
+          scale={item.scale} // Pass scale during editing
           onChangeMedia={(patch) => updateBlock(item.id, { ...patch })}
         />
       );
@@ -340,6 +369,9 @@ export function useSurveyEditorViewModel({
     return null;
   };
 
+  /**
+   * Wraps the editable block with shell controls like Drag and Delete
+   */
   const renderEditItem = (
     item: SurveyBlock,
     drag: () => void,
@@ -357,6 +389,9 @@ export function useSurveyEditorViewModel({
     </BlockCard>
   );
 
+  /**
+   * Main router function to decide which version of the block to render
+   */
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     if (isPreview) return renderPreviewItem(item);
     return renderEditItem(item, drag, isActive);

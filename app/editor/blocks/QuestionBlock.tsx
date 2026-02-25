@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 
-// ייבוא המודלים (3 שלבים למעלה לתיקיית models)
+// Import models from the models folder
 import { BlockStyle } from "../../../models/BlockStyles";
 import { QuestionKind } from "../../../models/Question";
 
@@ -17,7 +17,7 @@ import BlockStyleEditor from "./BlockStyleEditor";
 type Props = {
   isPreview: boolean;
 
-  // שימוש בערכים מהמודל
+  // Values from the model
   kind: QuestionKind;
   label: string;
   options?: string[];
@@ -36,6 +36,9 @@ type Props = {
   onRemoveOption: (idx: number) => void;
 };
 
+/**
+ * Component for creating and displaying survey questions
+ */
 export default function QuestionBlock({
   isPreview,
   kind,
@@ -53,11 +56,15 @@ export default function QuestionBlock({
   onRemoveOption,
 }: Props) {
   /* ---------------- Preview (fake answers) ---------------- */
-  // לוגיקת ה-Preview נשארת ב-View כי היא לצורך תצוגה בלבד
+
+  // State for holding temporary answers in preview mode
   const [previewValue, setPreviewValue] = useState<number | number[] | null>(
     kind === "multi_choice" ? [] : null,
   );
 
+  /**
+   * Add or remove an option from multiple choice selection
+   */
   const toggleMulti = (idx: number) => {
     if (!Array.isArray(previewValue)) return;
     setPreviewValue(
@@ -68,9 +75,14 @@ export default function QuestionBlock({
   };
 
   /* ---------------- UI Logic ---------------- */
+
+  // Helper flags for text alignment
   const isRTL = style.align === "right";
   const isCenter = style.align === "center";
 
+  /**
+   * Memoized style for the main block container
+   */
   const cardStyle = useMemo(
     () => ({
       backgroundColor: style.backgroundColor,
@@ -84,6 +96,9 @@ export default function QuestionBlock({
 
   const innerRadius = Math.max(0, style.borderRadius - 6);
 
+  /**
+   * Memoized style for text elements inside the block
+   */
   const textStyle = useMemo<TextStyle>(
     () => ({
       fontSize: style.fontSize,
@@ -94,13 +109,14 @@ export default function QuestionBlock({
     [style],
   );
 
+  // Check if current type has selectable options
   const isChoice =
     kind === "single_choice" || kind === "multi_choice" || kind === "yes_no";
 
   /* ---------------- Render ---------------- */
   return (
     <View style={cardStyle}>
-      {/* Header */}
+      {/* Header section with kind and style toggle */}
       <View style={q.rowBetween}>
         {!isPreview && <Text style={q.kind}>{kind.replace("_", " ")}</Text>}
         {!isPreview && (
@@ -110,6 +126,7 @@ export default function QuestionBlock({
         )}
       </View>
 
+      {/* Button to toggle if question is required */}
       {!isPreview && (
         <TouchableOpacity
           onPress={onToggleRequired}
@@ -119,6 +136,7 @@ export default function QuestionBlock({
         </TouchableOpacity>
       )}
 
+      {/* Style editor palette */}
       {!isPreview && isStyleOpen && (
         <View style={q.paletteBox}>
           <BlockStyleEditor
@@ -130,7 +148,7 @@ export default function QuestionBlock({
         </View>
       )}
 
-      {/* Label */}
+      {/* Question text or input */}
       {isPreview ? (
         <Text style={[q.previewLabel, textStyle]}>
           {label || "Question"}
@@ -145,7 +163,7 @@ export default function QuestionBlock({
         />
       )}
 
-      {/* Answers Section - נשאר בדיוק אותו דבר */}
+      {/* Input area based on question type */}
       {kind === "free_text" ? (
         <View style={[q.freeTextBox, { borderRadius: innerRadius }]}>
           <Text style={q.freeTextHint}>User will type here…</Text>
@@ -213,6 +231,7 @@ export default function QuestionBlock({
                     style={[q.optionInput, textStyle]}
                   />
                 )}
+                {/* Remove option button */}
                 {!isPreview && kind !== "yes_no" && options.length > 1 && (
                   <TouchableOpacity onPress={() => onRemoveOption(idx)}>
                     <Text style={{ color: "#B00020" }}>✕</Text>
@@ -221,6 +240,8 @@ export default function QuestionBlock({
               </TouchableOpacity>
             );
           })}
+
+          {/* Add option button for choice types */}
           {!isPreview && kind !== "yes_no" && (
             <TouchableOpacity onPress={onAddOption} style={q.addOptionBtn}>
               <Text style={q.addOptionText}>+ Add option</Text>
@@ -233,7 +254,6 @@ export default function QuestionBlock({
 }
 
 const q = StyleSheet.create({
-  /* ה-Styles נשארים ללא שינוי */
   rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",

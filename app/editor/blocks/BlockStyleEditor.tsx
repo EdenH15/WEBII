@@ -9,8 +9,9 @@ import {
   View,
 } from "react-native";
 
-// שינוי כאן: ייבוא מהמודל שפיצלת במקום מה-types המעורבבים
+// Import styles and alignment types from the model
 import { BlockStyle, TextAlign } from "../../../models/BlockStyles";
+
 type Props = {
   value: BlockStyle;
   onChange: (patch: Partial<BlockStyle>) => void;
@@ -20,6 +21,9 @@ type Props = {
 
 type ColorKind = "text" | "card" | "option";
 
+/**
+ * Editor component for changing block styles like colors, fonts, and alignment
+ */
 export default function BlockStyleEditor({
   value,
   onChange,
@@ -29,6 +33,7 @@ export default function BlockStyleEditor({
   const [showColor, setShowColor] = useState<null | ColorKind>(null);
   const [hexDraft, setHexDraft] = useState("");
 
+  // Define alignment options for the buttons
   const alignBtns: Array<{ key: TextAlign; label: string }> = useMemo(
     () => [
       { key: "left", label: "⇤" },
@@ -38,6 +43,9 @@ export default function BlockStyleEditor({
     [],
   );
 
+  /**
+   * Opens the color picker modal for a specific type
+   */
   const openColor = (kind: ColorKind) => {
     const initial =
       kind === "text"
@@ -50,10 +58,14 @@ export default function BlockStyleEditor({
     setShowColor(kind);
   };
 
+  /**
+   * Validates and applies the hex color from the input
+   */
   const applyHex = () => {
     const fixed = normalizeHex(hexDraft);
     if (!fixed || !showColor) return;
 
+    // Apply color based on the selected target
     if (showColor === "text") onChange({ textColor: fixed });
     if (showColor === "card") onChange({ backgroundColor: fixed });
     if (showColor === "option") onChange({ optionBackColor: fixed });
@@ -78,6 +90,7 @@ export default function BlockStyleEditor({
           </TouchableOpacity>
         )}
 
+        {/* Render alignment toggle buttons */}
         {alignBtns.map((a) => (
           <TouchableOpacity
             key={a.key}
@@ -148,6 +161,7 @@ export default function BlockStyleEditor({
         </TouchableOpacity>
       </ScrollView>
 
+      {/* Color picking row */}
       <View style={s.colorRow}>
         <ColorPick
           label="Text"
@@ -169,6 +183,7 @@ export default function BlockStyleEditor({
         )}
       </View>
 
+      {/* Modal for manual hex input */}
       <Modal transparent animationType="fade" visible={!!showColor}>
         <TouchableOpacity
           style={s.overlay}
@@ -208,6 +223,9 @@ export default function BlockStyleEditor({
   );
 }
 
+/**
+ * Small component to display color label and a clickable circle
+ */
 function ColorPick({
   label,
   color,
@@ -229,11 +247,14 @@ function ColorPick({
   );
 }
 
-// פונקציית עזר לשימוש בתוך ה-View
+/**
+ * Normalizes input string into a standard uppercase hex format
+ */
 function normalizeHex(input: string) {
   const raw = (input || "").trim();
   if (!raw) return null;
   const v = raw.startsWith("#") ? raw.slice(1) : raw;
+  // Check if string is a valid 6-character hex
   if (!/^[0-9a-fA-F]{6}$/.test(v)) return null;
   return `#${v.toUpperCase()}`;
 }

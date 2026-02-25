@@ -1,21 +1,20 @@
-import { useRouter } from 'expo-router';
-import React from 'react';
+import { useRouter } from "expo-router";
+import React from "react";
 import {
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { useWorkerLoginViewModel } from '@/viewModels/workerLoginViewModel';
+import { useWorkerLoginViewModel } from "@/viewModels/workerLoginViewModel";
 
 export default function WorkerLoginScreen() {
   const router = useRouter();
 
-  // ViewModel
   const vm = useWorkerLoginViewModel(() => {
-    router.replace('/dashboard');
+    router.replace("/dashboard");
   });
 
   return (
@@ -45,17 +44,17 @@ export default function WorkerLoginScreen() {
         disabled={vm.loading}
       >
         <Text style={styles.buttonText}>
-          {vm.loading ? 'Joining…' : 'Join'}
+          {vm.loading ? "Joining…" : "Join"}
         </Text>
       </TouchableOpacity>
 
       {/* Back */}
-            <TouchableOpacity
-              onPress={() => router.push('./sign-in')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.linkCenter}>Back to sign in</Text>
-            </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => router.push("./sign-in")}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.linkCenter}>Back to sign in</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -64,45 +63,45 @@ export default function WorkerLoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFEFFF',
+    backgroundColor: "#FFEFFF",
     padding: 24,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   title: {
     fontSize: 26,
-    fontWeight: '900',
-    textAlign: 'center',
+    fontWeight: "900",
+    textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
-    textAlign: 'center',
-    color: '#555',
+    textAlign: "center",
+    color: "#555",
     marginBottom: 24,
   },
   input: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     borderRadius: 12,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(123,46,255,0.25)',
+    borderColor: "rgba(123,46,255,0.25)",
   },
   button: {
-    backgroundColor: '#7B2EFF',
+    backgroundColor: "#7B2EFF",
     paddingVertical: 14,
     borderRadius: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 12,
   },
   buttonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: "900",
   },
-   linkCenter: {
-    color: '#7B2EFF',
+  linkCenter: {
+    color: "#7B2EFF",
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: 17,
   },
 });

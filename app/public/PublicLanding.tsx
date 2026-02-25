@@ -10,7 +10,11 @@ import {
   View,
 } from "react-native";
 
+/**
+ * Component for displaying a public landing page for users
+ */
 export default function PublicLanding({ page }: { page: Page }) {
+  // Ensure blocks is always an array
   const blocks = Array.isArray(page.blocks) ? page.blocks : [];
 
   return (
@@ -19,7 +23,7 @@ export default function PublicLanding({ page }: { page: Page }) {
         {blocks.map((b: any) => {
           const st = b.style || {};
 
-          // --- כותרות ותוכן ---
+          // --- Titles and Content ---
           if (b.type === "title" || b.type === "content") {
             return (
               <View
@@ -37,6 +41,7 @@ export default function PublicLanding({ page }: { page: Page }) {
               >
                 <Text
                   style={{
+                    // Style text based on block settings or defaults
                     fontWeight: st.bold || b.type === "title" ? "900" : "500",
                     fontSize: st.fontSize || (b.type === "title" ? 22 : 16),
                     color: st.textColor || "#222",
@@ -49,7 +54,7 @@ export default function PublicLanding({ page }: { page: Page }) {
             );
           }
 
-          // --- תמונות (Media) ---
+          // --- Media (Images) ---
           if (b.type === "media" && b.uri) {
             const isCover = b.shape === "cover";
             const isCircle = b.shape === "circle";
@@ -93,7 +98,7 @@ export default function PublicLanding({ page }: { page: Page }) {
             );
           }
 
-          // --- מיקום (Location) - התיקון החדש ---
+          // --- Location ---
           if (b.type === "location") {
             const val = b.value || {};
             const hasCoords =
@@ -101,6 +106,9 @@ export default function PublicLanding({ page }: { page: Page }) {
               typeof val.longitude === "number";
             const hasAddress = val.address?.trim().length > 0;
 
+            /**
+             * Open navigation in Waze using coordinates or address
+             */
             const openWaze = () => {
               const url = hasCoords
                 ? `https://waze.com/ul?ll=${val.latitude},${val.longitude}&navigate=yes`
@@ -110,7 +118,9 @@ export default function PublicLanding({ page }: { page: Page }) {
 
             return (
               <View key={b.id} style={styles.locationCard}>
-                <Text style={styles.locationTitle}>{val.title || "מיקום"}</Text>
+                <Text style={styles.locationTitle}>
+                  {val.title || "Location"}
+                </Text>
                 {!!val.address && (
                   <Text style={styles.locationAddress}>{val.address}</Text>
                 )}
@@ -120,13 +130,13 @@ export default function PublicLanding({ page }: { page: Page }) {
                   style={styles.wazeBtn}
                   disabled={!(hasCoords || hasAddress)}
                 >
-                  <Text style={styles.wazeBtnText}>ניווט ב-Waze 🚗</Text>
+                  <Text style={styles.wazeBtnText}>Navigate with Waze 🚗</Text>
                 </TouchableOpacity>
               </View>
             );
           }
 
-          // --- קישורים ---
+          // --- Links ---
           if (b.type === "links" && Array.isArray(b.links)) {
             return (
               <View key={b.id} style={{ marginBottom: 12 }}>
@@ -171,7 +181,6 @@ const styles = StyleSheet.create({
   },
   linkText: { fontWeight: "900", color: "#4B1DB3" },
 
-  // סטיילים למיקום
   locationCard: {
     backgroundColor: "#FAFAFA",
     borderRadius: 18,

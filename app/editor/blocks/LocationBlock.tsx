@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-// השינוי היחיד: ייבוא המודל מבחוץ (3 שלבים למעלה לתיקיית models)
+// Import location model from models folder
 import { LocationValue } from "../../../models/Location";
 
 type Props = {
@@ -20,17 +20,24 @@ type Props = {
   onChange: (patch: Partial<LocationValue>) => void;
 };
 
+/**
+ * Component for selecting and displaying a geographic location
+ */
 export default function LocationBlock({ isPreview, value, onChange }: Props) {
   const title = value.title ?? "";
   const address = value.address ?? "";
   const lat = value.latitude;
   const lng = value.longitude;
 
+  // Helpers to check if location data exists
   const hasCoords = typeof lat === "number" && typeof lng === "number";
   const hasAddress = address.trim().length > 0;
 
   const [loading, setLoading] = React.useState(false);
 
+  /**
+   * Fetch current GPS coordinates and update values
+   */
   const useGps = async () => {
     setLoading(true);
     try {
@@ -47,6 +54,9 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
     }
   };
 
+  /**
+   * Reset coordinate values
+   */
   const clearLocation = () => {
     onChange({
       latitude: undefined,
@@ -54,6 +64,9 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
     });
   };
 
+  /**
+   * Open navigation in Waze app
+   */
   const openWaze = () => {
     if (hasCoords) {
       const url = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
@@ -75,6 +88,9 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
     Alert.alert("No location", "Use GPS or type an address first.");
   };
 
+  /**
+   * Open navigation in Google Maps
+   */
   const openGoogleMaps = () => {
     if (hasCoords) {
       const url = `http://maps.google.com/maps?q=${lat},${lng}`;
@@ -171,7 +187,6 @@ export default function LocationBlock({ isPreview, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  /* השארתי את כל ה-Styles שלך בדיוק כפי שהיו בקוד המקורי ששלחת */
   previewCard: {
     backgroundColor: "#FAFAFA",
     borderRadius: 18,

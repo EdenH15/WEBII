@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, TextInput, TextStyle, View } from "react-native";
 
-// ייבוא המודלים מהקבצים החדשים (3 שלבים למעלה)
+// Import models from the new files (3 levels up)
 import { BlockStyle } from "../../../models/BlockStyles";
 import { ContentValue } from "../../../models/Content";
 
@@ -9,13 +9,16 @@ import BlockStyleEditor from "./BlockStyleEditor";
 
 type Props = {
   isPreview: boolean;
-  // משתמשים ב-Types מהמודלים
+  // Use types from the models
   content: ContentValue["content"];
   style: ContentValue["style"];
   onChangeContent: (t: string) => void;
   onChangeStyle: (patch: Partial<BlockStyle>) => void;
 };
 
+/**
+ * Component for displaying and editing content blocks
+ */
 export default function ContentBlock({
   isPreview,
   content,
@@ -23,7 +26,7 @@ export default function ContentBlock({
   onChangeContent,
   onChangeStyle,
 }: Props) {
-  // לוגיקה של התצוגה (איך הטקסט נראה) - נשארת ב-View
+  // Display logic for the card container
   const cardStyle = useMemo(
     () => ({
       backgroundColor: style.backgroundColor,
@@ -37,6 +40,7 @@ export default function ContentBlock({
     [style.backgroundColor, style.borderRadius, style.borderOn],
   );
 
+  // Text appearance logic
   const textStyle = useMemo<TextStyle>(
     () => ({
       fontSize: style.fontSize,
@@ -65,6 +69,7 @@ export default function ContentBlock({
         )}
       </View>
 
+      {/* Show style editor only when not in preview mode */}
       {!isPreview && (
         <BlockStyleEditor
           value={style}

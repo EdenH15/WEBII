@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import React from "react";
-import DashboardScreen from "../app/dashboard";
+import DashboardScreen from "../app/(tabs)/dashboard";
 import LandingEditor from "../app/editor/LandingEditor";
 
 /**
@@ -28,7 +28,7 @@ describe("UI Test,Add Block", () => {
   test("user can add a title block and menu closes", () => {
     /** Render the editor component */
     const screen = render(
-      <LandingEditor templateId="basic" startPreview={false} />
+      <LandingEditor templateId="basic" startPreview={false} />,
     );
 
     /** Verify that the 'Add block' button is displayed */
@@ -82,13 +82,12 @@ jest.mock("../viewModels/dashboardViewModel", () => ({
   })),
 }));
 
-
- /**
-   * Ensures that:
-   * Team section is collapsed by default
-   * Pressing the toggle opens the team box
-   * Pressing again closes it
-   */
+/**
+ * Ensures that:
+ * Team section is collapsed by default
+ * Pressing the toggle opens the team box
+ * Pressing again closes it
+ */
 describe("Dashboard UI Test,Team Access toggle", () => {
   test("user can expand and collapse the Team Access section", () => {
     const screen = render(<DashboardScreen />);

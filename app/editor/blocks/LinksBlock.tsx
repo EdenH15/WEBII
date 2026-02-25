@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-// 🔑 ייבוא מהמודל החדש
+// Import logic and types from the link model
 import { detectLinkKind, LINK_META, LinkItem } from "@/models/Links";
 
 type Props = {
@@ -19,11 +19,21 @@ type Props = {
 };
 
 /* ---------- View Helpers (UI only) ---------- */
+
+/**
+ * Check if a string is a valid hex color code
+ */
 function isValidHexColor(v: string) {
   return /^#([0-9a-fA-F]{6})$/.test(v.trim());
 }
 
+/**
+ * Component for managing and displaying a list of action links
+ */
 export default function LinksBlock({ isPreview, links, onChange }: Props) {
+  /**
+   * Add a new link item with default values
+   */
   const addLink = () => {
     onChange([
       ...links,
@@ -42,6 +52,9 @@ export default function LinksBlock({ isPreview, links, onChange }: Props) {
     ]);
   };
 
+  /**
+   * Update a specific link in the list by its ID
+   */
   const updateLink = (id: string, patch: Partial<LinkItem>) => {
     onChange(links.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   };
@@ -49,9 +62,10 @@ export default function LinksBlock({ isPreview, links, onChange }: Props) {
   return (
     <View style={{ gap: 12 }}>
       {links.map((link) => {
-        const meta = LINK_META[link.kind]; // 🔑 שימוש במידע מהמודל
+        // Get metadata based on link type (e.g., WhatsApp, Instagram)
+        const meta = LINK_META[link.kind];
 
-        // לוגיקת תצוגה
+        // UI display logic for colors
         const buttonBg = link.primary
           ? link.buttonColor || meta.defaultColor
           : "#FAFAFA";
@@ -88,13 +102,13 @@ export default function LinksBlock({ isPreview, links, onChange }: Props) {
                   ]}
                   numberOfLines={1}
                 >
-                  {link.label || link.url || "קישור"}
+                  {link.label || link.url || "Link"}
                 </Text>
               </TouchableOpacity>
             ) : (
               <View style={styles.editorCard}>
                 <TextInput
-                  placeholder="תווית הכפתור"
+                  placeholder="Button label"
                   value={link.label}
                   onChangeText={(t) => updateLink(link.id, { label: t })}
                   style={styles.input}
@@ -104,18 +118,19 @@ export default function LinksBlock({ isPreview, links, onChange }: Props) {
                   value={link.url}
                   onChangeText={(t) =>
                     updateLink(link.id, { url: t, kind: detectLinkKind(t) })
-                  } // 🔑 קריאה לפונקציית המודל
+                  } // Call model logic to detect icon based on URL
                   style={styles.input}
                 />
-                {/* ... שאר כפתורי העריכה ... */}
+                {/* ... other editor buttons ... */}
               </View>
             )}
           </View>
         );
       })}
+
       {!isPreview && (
         <TouchableOpacity style={styles.addBtn} onPress={addLink}>
-          <Text style={styles.addText}>+ הוסף קישור</Text>
+          <Text style={styles.addText}>+ Add Link</Text>
         </TouchableOpacity>
       )}
     </View>

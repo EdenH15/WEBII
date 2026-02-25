@@ -6,6 +6,9 @@ import { QuestionKind } from "./Question";
 
 /* TYPES */
 
+/**
+ * Union type for all possible blocks in a Landing Page
+ */
 export type LandingBlock =
   | { id: string; type: "title"; text: string; style: BlockStyle }
   | { id: string; type: "content"; text: string; style: BlockStyle }
@@ -24,7 +27,7 @@ export type LandingBlock =
       shape: MediaShape;
       x: number;
       y: number;
-      scale: number; // 🔑 תיקון 1: הוספת השדה scale להגדרה
+      scale: number; // Zoom level for the media
     }
   | {
       id: string;
@@ -32,6 +35,9 @@ export type LandingBlock =
       links: LinkItem[];
     };
 
+/**
+ * Union type for all possible blocks in a Survey
+ */
 export type SurveyBlock =
   | { id: string; type: "title"; text: string; style: BlockStyle }
   | { id: string; type: "content"; text: string; style: BlockStyle }
@@ -45,7 +51,7 @@ export type SurveyBlock =
       shape: MediaShape;
       x: number;
       y: number;
-      scale: number; // 🔑 תיקון 1: הוספת scale להגדרת הבלוק
+      scale: number; // Zoom level for the media
     }
   | {
       id: string;

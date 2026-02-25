@@ -13,18 +13,23 @@ import * as Notifications from "expo-notifications";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-// הגדרה איך ההתראה תתנהג כשהאפליקציה פתוחה - תיקון סוגריים
+/**
+ * Configure how notifications appear when the app is in the foreground
+ */
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
-    // הוספת השדות החסרים כדי לפתור את השגיאה
+    // Add missing fields to prevent errors
     shouldShowBanner: true,
     shouldShowList: true,
   }),
 });
 
+/**
+ * Main application layout and providers wrapper
+ */
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
@@ -50,7 +55,7 @@ export default function RootLayout() {
               }}
             />
 
-            {/* אם יש לך מודאל גלובלי אמיתי */}
+            {/* Global modal screen */}
             <Stack.Screen
               name="modal"
               options={{ presentation: "modal", title: "Modal" }}

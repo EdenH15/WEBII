@@ -1,9 +1,9 @@
-import type { BaseItem, EditorFinishAction } from "@/app/editor/editorTypes";
 import { auth } from "@/services/firebase";
 import { makePublicPageUrl } from "@/utils/publicLinks";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Share } from "react-native";
+import type { BaseItem, EditorFinishAction } from "../models/BlockStyles.ts";
 
 /**
  * ViewModel for BaseEditor.

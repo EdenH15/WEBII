@@ -7,11 +7,11 @@ import { getAllowedBlocks, TemplateId } from "../data/templates";
 import { auth } from "../services/firebase";
 import { Page, savePage } from "../services/pagesService";
 
-// 🔑 ייבוא מהמודלים בלבד
+// Import model types only
 import { LandingBlock } from "../models/Block";
 import { defaultBlockStyle } from "../models/BlockStyles";
 
-// 🔑 ייבוא הבלוקים (ה-View) ללא Types
+// Import view components
 import { BlockCard, BlockShell } from "../app/editor/BaseEditor";
 import ContentBlock from "../app/editor/blocks/ContentBlock";
 import LinksBlock from "../app/editor/blocks/LinksBlock";
@@ -19,6 +19,9 @@ import LocationBlock from "../app/editor/blocks/LocationBlock";
 import MediaBlock from "../app/editor/blocks/MediaBlock";
 import TitleBlock from "../app/editor/blocks/TitleBlock";
 
+/**
+ * Custom hook to manage the business logic for creating and editing landing pages
+ */
 export function useLandingEditorViewModel({
   page,
   templateId,
@@ -30,6 +33,7 @@ export function useLandingEditorViewModel({
   const id = String(templateId) as TemplateId;
   const allowedBlocks = getAllowedBlocks(id);
 
+  // Initialize a stable page ID to prevent ID changes during the session
   const [stablePageId] = useState(
     page?.id ??
       globalThis.crypto?.randomUUID?.() ??
@@ -39,12 +43,16 @@ export function useLandingEditorViewModel({
   const [blocks, setBlocks] = useState<LandingBlock[]>([]);
   const [showAddMenu, setShowAddMenu] = useState<boolean>(false);
 
+  // Sync existing page data into local state when the component mounts
   useEffect(() => {
     if (page?.blocks && Array.isArray(page.blocks)) {
       setBlocks(page.blocks as LandingBlock[]);
     }
   }, [page]);
 
+  /**
+   * Saves the current blocks to Firestore as either a draft or a published page
+   */
   const onFinish = async (action: "draft" | "publish") => {
     const userId = auth.currentUser?.uid;
     if (!userId) {
@@ -76,6 +84,8 @@ export function useLandingEditorViewModel({
       router.replace("/dashboard");
     }
   };
+
+  /* ---------- Block Creation Methods ---------- */
 
   const addTitleBlock = () => {
     setBlocks((prev) => [
@@ -138,7 +148,7 @@ export function useLandingEditorViewModel({
         shape: "rect",
         x: 0,
         y: 0,
-        scale: 1, // 🔑 תיקון 2: אתחול עם scale: 1
+        scale: 1, // Start with default scale
       },
     ]);
     setShowAddMenu(false);
@@ -152,10 +162,14 @@ export function useLandingEditorViewModel({
     setShowAddMenu(false);
   };
 
+  /**
+   * Deletes a specific block from the current list
+   */
   const deleteBlock = (id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
   };
 
+  // Build the list of available actions for the "Add Block" menu
   const addMenuItems: Array<{
     key: string;
     label: string;
@@ -180,11 +194,17 @@ export function useLandingEditorViewModel({
       onPress: addLocationBlock,
     });
 
+  /**
+   * Decides which version of the block to render (Edit vs Preview)
+   */
   const renderItem = ({ item, drag, isActive, isPreview }: any) => {
     if (isPreview) return renderPreviewItem(item);
     return renderEditItem(item, drag, isActive);
   };
 
+  /**
+   * Renders a static version of the block for preview mode
+   */
   const renderPreviewItem = (item: LandingBlock) => {
     if (item.type === "title")
       return (
@@ -217,7 +237,7 @@ export function useLandingEditorViewModel({
           shape={item.shape}
           x={item.x}
           y={item.y}
-          scale={item.scale} // 🔑 תיקון 3: העברת scale ב-Preview
+          scale={item.scale} // Passing zoom scale for preview
           onChangeMedia={() => {}}
         />
       );
@@ -229,6 +249,9 @@ export function useLandingEditorViewModel({
     return null;
   };
 
+  /**
+   * Wraps the editable block with shell controls (Drag/Delete)
+   */
   const renderEditItem = (
     item: LandingBlock,
     drag: () => void,
@@ -246,6 +269,9 @@ export function useLandingEditorViewModel({
     </BlockCard>
   );
 
+  /**
+   * Returns the specific editable UI for each block type
+   */
   const renderEditableBlock = (item: LandingBlock) => {
     if (item.type === "title")
       return (
@@ -282,7 +308,7 @@ export function useLandingEditorViewModel({
           shape={item.shape}
           x={item.x}
           y={item.y}
-          scale={item.scale} // 🔑 תיקון 4: העברת scale בעריכה
+          scale={item.scale} // Passing scale during editing
           onChangeMedia={(patch) => updateBlock(item.id, { ...patch })}
         />
       );
@@ -308,6 +334,9 @@ export function useLandingEditorViewModel({
     return null;
   };
 
+  /**
+   * Updates a specific block's properties based on its ID
+   */
   const updateBlock = (id: string, patch: any) => {
     setBlocks((prev) =>
       prev.map((b) => (b.id === id ? { ...b, ...patch } : b)),
