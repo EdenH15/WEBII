@@ -1,50 +1,54 @@
-# Welcome to your Expo app 👋
+🚀 WebII - Professional Landing Page & Survey Builder
+WebII is a powerful, cross-platform mobile application built with React Native and Expo. It allows users to create stunning, high-converting landing pages and interactive surveys in minutes, directly from their phone.
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+✨ Features
+🏗️ Dynamic Editor
+Drag & Drop interface for reordering blocks easily.
 
-## Get started
+Rich Media support: Upload images and videos directly to Cloudinary.
 
-1. Install dependencies
+Full Customization: Control colors, fonts, borders, and alignment for every block.
 
-   ```bash
-   npm install
-   ```
+📊 Advanced Analytics & Insights
+Real-time Tracking: Monitor page views and survey responses as they happen using Firebase Snapshots.
 
-2. Start the app
+Conversion Optimization: Automatically calculate conversion rates to measure page performance.
 
-   ```bash
-   npx expo start
-   ```
+Data Visualization: High-quality Donut Charts and Progress Bars to visualize survey results visually.tsx, DonutChart.tsx].
 
-In the output, you'll find options to open the app in a
+Response Management: View detailed logs of every individual submission with localized timestamps.tsx].
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Instant Notifications: Get notified via local notifications the moment a new survey response is received.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+📄 Page Types
+Landing Pages: Beautiful static pages for marketing and personal branding.
 
-## Get a fresh project
+Interactive Surveys: Build forms with multiple-choice questions, ratings, and free text.
 
-When you're ready, run:
+🛠️ Tech Stack & Architecture
+Core Technologies
+Frontend: React Native & Expo (TypeScript).
 
-```bash
-npm run reset-project
-```
+Backend: Firebase (Auth, Firestore, Hosting).
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Media: Cloudinary API for cloud storage.
 
-## Learn more
+🏛️ MVVM Architecture
+We follow the Model-View-ViewModel pattern to keep the code clean and scalable:
 
-To learn more about developing your project with Expo, look at the following resources:
+Model: Pure data structures and logic (e.g., BlockStyles.ts, Media.ts).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+View: UI components that display data (e.g., TitleBlock.tsx, ContentBlock.tsx).
 
-## Join the community
+ViewModel: The "brain" that connects data to the UI (e.g., analyticsViewModel.ts).
 
-Join our community of developers creating universal apps.
+🎨 Block System
+📝 Title & Content: Structured text with advanced styling.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+📸 Media: Zoomable images with custom shapes (Circle, Rounded, Cover).
+
+🔗 Links: Smart buttons that detect WhatsApp, Instagram, or Bit links.
+
+📍 Location: Interactive maps with one-click navigation to Waze.
+
+❓ Questions: Fully functional survey inputs for data collection.
